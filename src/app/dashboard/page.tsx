@@ -20,6 +20,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+// 💡 Importamos o Loader para fazer o spin do processamento
+import { Loader2, Calendar } from "lucide-react";
 
 export default function HomePage() {
   const router = useRouter();
@@ -28,34 +31,49 @@ export default function HomePage() {
   const [clubId, setClubId] = useState<number | null>(null);
   const [managerName, setManagerName] = useState<string>("");
 
+  // 💡 ESTADOS DO MOTOR DO TEMPO (Simulados localmente por enquanto)
+  const [currentWeek, setCurrentWeek] = useState<number>(1);
+  const [isAdvancing, setIsAdvancing] = useState<boolean>(false);
+
   /**
    * Ciclo de Vida: Executado assim que o componente monta no navegador.
-   * Resgata as variáveis locais ou redireciona o intruso para o menu inicial.
    */
   useEffect(() => {
     const storedClubId = localStorage.getItem("prancheta_club_id");
     const storedManagerName = localStorage.getItem("prancheta_manager_name");
 
-    // Segurança tática: Se não houver dados salvos, expulsa para o menu principal
     if (!storedClubId || !storedManagerName) {
       router.push("/");
       return;
     }
 
-    // 💡 Envolvemos no setTimeout para tirar a atualização do fluxo síncrono do mount.
-    // Isso evita renderizações em cascata e limpa o erro do ESLint!
     setTimeout(() => {
       setClubId(Number(storedClubId));
       setManagerName(storedManagerName);
     }, 0);
   }, [router]);
 
-  // Consumimos os nossos hooks passando o ID dinâmico descoberto no localStorage
-  // Se o clubId ainda for nulo (primeiro render), passamos undefined para congelar a query
+  // Consumimos os nossos hooks passando o ID dinâmico
   const { clubDetails, isLoadingClubDetails } = useClub(clubId ?? undefined);
   const { squad, isLoadingSquad } = useSquad(clubId ?? undefined);
 
-  // Estado de carregamento visual enquanto o circuito valida o ID e busca no Supabase
+  /**
+   * ⏳ GATILHO DO MOTOR DO TEMPO
+   * Simula o processamento da rodada (cansaço, táticas, finanças) antes de passar a semana.
+   */
+  const handleAdvanceWeek = () => {
+    if (isAdvancing) return;
+
+    setIsAdvancing(true);
+
+    // Simulamos um delay de 2 segundos para dar peso dramático ao processamento
+    setTimeout(() => {
+      setCurrentWeek((prev) => prev + 1);
+      setIsAdvancing(false);
+    }, 2000);
+  };
+
+  // Estado de carregamento visual inicial
   if (!clubId || isLoadingClubDetails || isLoadingSquad) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-zinc-950 text-zinc-50">
@@ -72,14 +90,31 @@ export default function HomePage() {
   }
 
   return (
-    <main className="min-h-screen w-full bg-zinc-950 p-6 text-zinc-50 space-y-6">
+    <main className="min-h-screen w-full bg-zinc-950 p-6 text-zinc-50 space-y-6 relative">
+      {/* OVERLAY VISUAL: Se estiver a processar a rodada, tranca o ecrã com uma mensagem tensa */}
+      {isAdvancing && (
+        <div className="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center transition-all animate-in fade-in duration-200">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 max-w-sm text-center space-y-4 shadow-2xl shadow-emerald-500/5">
+            <Loader2 className="h-8 w-8 animate-spin text-emerald-400 mx-auto" />
+            <div className="space-y-1">
+              <h3 className="font-bold text-lg tracking-tight">
+                Processando Calendário
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Calculando desgaste físico, relatórios financeiros e resultados
+                da rodada...
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* HEADER: Informações Gerais do Clube Dinâmico */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-800 pb-6 gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">
             {clubDetails?.nome || "Clube Não Encontrado"}
           </h1>
-          {/* Aqui injetamos o nome do treinador que você digitou no formulário */}
           <p className="text-sm text-zinc-400">
             Treinador Atual:{" "}
             <span className="text-emerald-400 font-semibold">
@@ -88,20 +123,41 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Distintivo de Divisão */}
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-zinc-400 uppercase tracking-widest">
-            Divisão Atual:
-          </span>
-          <Badge className="bg-emerald-500 hover:bg-emerald-600 font-bold px-3 py-1 text-zinc-950">
-            SÉRIE {clubDetails?.divisao || "N/A"}
-          </Badge>
+        {/* LADO DIREITO: Semana Atual, Divisão e o grande Botão Avançar */}
+        <div className="flex flex-wrap items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+          {/* Indicador de Semana */}
+          <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono">
+            <Calendar className="h-3.5 w-3.5 text-zinc-500" />
+            <span className="text-zinc-400">SEMANA:</span>
+            <strong className="text-zinc-100">{currentWeek} / 38</strong>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Badge className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold px-3 py-1.5 hover:bg-emerald-500/10">
+              SÉRIE {clubDetails?.divisao || "N/A"}
+            </Badge>
+
+            {/* 🔥 O BOTÃO DO GAME LOOP */}
+            <Button
+              onClick={handleAdvanceWeek}
+              disabled={isAdvancing}
+              className="bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold tracking-wide shadow-lg shadow-emerald-500/10 transition-all flex items-center gap-2 h-9"
+            >
+              {isAdvancing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Processando...
+                </>
+              ) : (
+                "Avançar Semana"
+              )}
+            </Button>
+          </div>
         </div>
       </header>
 
       {/* METRICAS FINANCEIRAS E DE INFRAESTRUTURA */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Balanço de Transferências */}
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
             <CardDescription className="text-zinc-400 text-xs uppercase tracking-wider">
@@ -116,7 +172,6 @@ export default function HomePage() {
           </CardHeader>
         </Card>
 
-        {/* Limite de Salários (FPF - Fair Play Financeiro) */}
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
             <CardDescription className="text-zinc-400 text-xs uppercase tracking-wider">
@@ -136,7 +191,6 @@ export default function HomePage() {
           </CardHeader>
         </Card>
 
-        {/* Nível das Instalações */}
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
             <CardDescription className="text-zinc-400 text-xs uppercase tracking-wider">
