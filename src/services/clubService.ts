@@ -3,7 +3,7 @@ import { supabase } from "./supabaseClient";
 // Importamos o tipo estruturado para garantir tipagem estrita no retorno das funções
 import { Clube } from "../types/game";
 
-export const clubeService = {
+export const clubService = {
   /**
    * Puxa a lista completa de clubes cadastrados no banco de dados.
    * Útil para renderizar a tabela de classificação das ligas (HUB 3.0).

@@ -1,65 +1,219 @@
-import Image from "next/image";
+"use client"; // Necessário porque estamos a consumir React Hooks e estados de cliente
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+import { useClub } from "@/hooks/useClub";
+import { useSquad } from "@/hooks/useSquad";
+import { Jogador } from "@/types/game"; //
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+
+export default function HomePage() {
+  // Simulamos o ID do clube número 1 para testes iniciais
+  const targetClubId = 1;
+
+  // Consumimos os dados do clube e do elenco através dos nossos hooks customizados
+  const { clubDetails, isLoadingClubDetails } = useClub(targetClubId);
+  const { squad, isLoadingSquad } = useSquad(targetClubId);
+
+  // Estado de carregamento visual enquanto os dados viajam do Supabase
+  if (isLoadingClubDetails || isLoadingSquad) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-zinc-950 text-zinc-50">
+        <div className="text-center space-y-2">
+          <p className="text-xl font-bold tracking-wider animate-pulse">
+            PRANCHETA F.C.
+          </p>
+          <p className="text-sm text-zinc-400">
+            A carregar dados táticos do clube...
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+    );
+  }
+
+  return (
+    <main className="min-h-screen w-full bg-zinc-950 p-6 text-zinc-50 space-y-6">
+      {/* HEADER: Informações Gerais do Clube do Treinador */}
+      <header className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-800 pb-6 gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            {clubDetails?.nome || "Clube Não Encontrado"}
+          </h1>
+          <p className="text-sm text-zinc-400">
+            Painel Geral de Comando do Treinador
+          </p>
         </div>
-      </main>
-    </div>
+
+        {/* Distintivo de Divisão */}
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-zinc-400 uppercase tracking-widest">
+            Divisão Atual:
+          </span>
+          <Badge className="bg-emerald-500 hover:bg-emerald-600 font-bold px-3 py-1 text-zinc-950">
+            SÉRIE {clubDetails?.divisao || "N/A"}
+          </Badge>
+        </div>
+      </header>
+
+      {/* METRICAS FINANCEIRAS E DE INFRAESTRUTURA */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Balanço de Transferências */}
+        <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
+          <CardHeader className="pb-2">
+            <CardDescription className="text-zinc-400 text-xs uppercase tracking-wider">
+              Orçamento de Transferências
+            </CardDescription>
+            <CardTitle className="text-2xl font-bold text-emerald-400">
+              €{" "}
+              {(clubDetails?.orcamento_transferencia ?? 0).toLocaleString(
+                "pt-PT",
+              )}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+
+        {/* Limite de Salários (FPF - Fair Play Financeiro) */}
+        <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
+          <CardHeader className="pb-2">
+            <CardDescription className="text-zinc-400 text-xs uppercase tracking-wider">
+              Folha Salarial (Atual / Máxima)
+            </CardDescription>
+            <CardTitle className="text-xl font-bold">
+              €{" "}
+              {(clubDetails?.folha_salarial_atual ?? 0).toLocaleString("pt-PT")}
+              <span className="text-zinc-500 text-sm font-normal">
+                {" "}
+                / €{" "}
+                {(clubDetails?.folha_salarial_maxima ?? 0).toLocaleString(
+                  "pt-PT",
+                )}
+              </span>
+            </CardTitle>
+          </CardHeader>
+        </Card>
+
+        {/* Nível das Instalações */}
+        <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
+          <CardHeader className="pb-2">
+            <CardDescription className="text-zinc-400 text-xs uppercase tracking-wider">
+              Instalações do Clube
+            </CardDescription>
+            <CardTitle className="text-base flex gap-4 font-semibold mt-1">
+              <span>
+                CT:{" "}
+                <strong className="text-amber-400">
+                  {clubDetails?.nivel_ct ?? 1}/5
+                </strong>
+              </span>
+              <span>
+                Dep. Médico:{" "}
+                <strong className="text-amber-400">
+                  {clubDetails?.nivel_dm ?? 1}/5
+                </strong>
+              </span>
+            </CardTitle>
+          </CardHeader>
+        </Card>
+      </section>
+
+      {/* TABELA DE ELENCO / PLANTEL PRINCIPAL */}
+      <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+        <div className="mb-4">
+          <h2 className="text-xl font-bold tracking-tight">
+            Plantel Profissional
+          </h2>
+          <p className="text-xs text-zinc-400">
+            Visão geral sobre os macro-atributos e condições médicas dos atletas
+            disponíveis.
+          </p>
+        </div>
+
+        {squad.length === 0 ? (
+          <div className="text-center py-12 border border-dashed border-zinc-800 rounded-lg text-zinc-500 text-sm">
+            Nenhum jogador registado neste clube. Insira dados de teste na
+            tabela para começar.
+          </div>
+        ) : (
+          <Table>
+            <TableHeader className="border-zinc-800 hover:bg-transparent">
+              <TableRow className="border-zinc-800 hover:bg-transparent">
+                <TableHead className="text-zinc-300">Nome</TableHead>
+                <TableHead className="text-zinc-300 text-center">Pos</TableHead>
+                <TableHead className="text-zinc-300 text-center">
+                  Idade
+                </TableHead>
+                <TableHead className="text-zinc-300 text-center">
+                  Criação
+                </TableHead>
+                <TableHead className="text-zinc-300 text-center">
+                  Fin.
+                </TableHead>
+                <TableHead className="text-zinc-300 text-center">
+                  Desarme
+                </TableHead>
+                <TableHead className="text-zinc-300 text-center">
+                  Stamina
+                </TableHead>
+                <TableHead className="text-zinc-300 text-right">
+                  Forma Física
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {squad.map((player: Jogador) => (
+                <TableRow
+                  key={player.id}
+                  className="border-zinc-800 hover:bg-zinc-800/40 transition-colors"
+                >
+                  <TableCell className="font-medium">{player.nome}</TableCell>
+                  <TableCell className="text-center">
+                    <Badge
+                      variant="outline"
+                      className="border-zinc-700 bg-zinc-800 text-zinc-300 font-mono text-xs"
+                    >
+                      {player.posicao}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-center text-zinc-400">
+                    {player.idade}
+                  </TableCell>
+                  <TableCell className="text-center font-mono">
+                    {player.criacao}
+                  </TableCell>
+                  <TableCell className="text-center font-mono">
+                    {player.finalizacao}
+                  </TableCell>
+                  <TableCell className="text-center font-mono">
+                    {player.desarme}
+                  </TableCell>
+                  <TableCell className="text-center font-mono">
+                    {player.stamina}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <span
+                      className={`font-mono font-semibold ${player.forma_fisica < 80 ? "text-red-400" : "text-emerald-400"}`}
+                    >
+                      {player.forma_fisica}%
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </section>
+    </main>
   );
 }
