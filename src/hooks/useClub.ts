@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { clubService } from "../services/clubService";
+// Usamos o alias @/ para apontar direto para a pasta de serviços sem errar o caminho
+import { clubService } from "@/services/clubService";
 
 export function useClub(clubId?: number) {
   const queryClient = useQueryClient();
@@ -33,7 +34,6 @@ export function useClub(clubId?: number) {
         medicalLevel,
       );
     },
-    // Quando o upgrade der certo no banco, limpamos o cache para forçar a tela a atualizar os níveis
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["club", clubId] });
     },

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { squadService } from "../services/squadService";
+// Padronização do import usando o alias absoluto do Next.js
+import { squadService } from "@/services/squadService";
 
 export function useSquad(clubId?: number) {
   const queryClient = useQueryClient();
@@ -8,7 +9,7 @@ export function useSquad(clubId?: number) {
   const squadQuery = useQuery({
     queryKey: ["squad", clubId],
     queryFn: () => (clubId ? squadService.getSquadByClub(clubId) : []),
-    enabled: !!clubId, // Evita disparar se o treinador ainda não escolheu um time
+    enabled: !!clubId,
   });
 
   // Hook para buscar os jogadores livres no mercado de transferências
@@ -41,7 +42,6 @@ export function useSquad(clubId?: number) {
       );
     },
     onSuccess: () => {
-      // Atualiza o elenco e a lista de agentes livres para refletir o boletim médico imediatamente
       queryClient.invalidateQueries({ queryKey: ["squad", clubId] });
       queryClient.invalidateQueries({ queryKey: ["freeAgents"] });
     },

@@ -1,38 +1,37 @@
-// Importamos o cliente do Supabase que configuramos com as variáveis de ambiente
+// Importamos o cliente do Supabase para conexão com o banco
 import { supabase } from "./supabaseClient";
-// Importamos o tipo estruturado para garantir tipagem estrita no retorno das funções
+// Importamos o tipo estruturado da nossa entidade de clubes
 import { Clube } from "../types/game";
 
 export const clubService = {
   /**
-   * Puxa a lista completa de clubes cadastrados no banco de dados.
-   * Útil para renderizar a tabela de classificação das ligas (HUB 3.0).
+   * Puxa a lista completa de clubes cadastrados.
+   * Usado para renderizar tabelas de classificação e ligas (HUB 3.0).
    */
-  async getClubes(): Promise<Clube[]> {
+  async getClubs(): Promise<Clube[]> {
     const { data, error } = await supabase
-      .from("clubes") // Tabela alvo no Postgres
-      .select("*") // Traz todas as colunas
-      .order("reputacao", { ascending: false }); // Ordena por força/reputação do time
+      .from("clubes") // Nome exato da tabela no banco PostgreSQL
+      .select("*")
+      .order("reputacao", { ascending: false });
 
     if (error) {
       console.error("Erro ao buscar clubes:", error.message);
       throw new Error("Não foi possível carregar a lista de clubes.");
     }
 
-    // Forçamos o TypeScript a entender que o retorno segue exatamente a nossa Interface
     return data as Clube[];
   },
 
   /**
-   * Puxa os dados detalhados de um único clube através do seu ID.
-   * Usado para carregar o painel principal do clube do treinador ativo.
+   * Puxa os dados detalhados de um clube específico pelo ID.
+   * Usado para carregar a Dashboard principal do time do jogador.
    */
-  async getClubeById(id: number): Promise<Clube | null> {
+  async getClubById(id: number): Promise<Clube | null> {
     const { data, error } = await supabase
       .from("clubes")
       .select("*")
-      .eq("id", id) // Filtro WHERE id = :id
-      .single(); // Garante que o banco retorne apenas um objeto, não um array
+      .eq("id", id)
+      .single();
 
     if (error) {
       console.error(`Erro ao buscar clube ID ${id}:`, error.message);
@@ -43,19 +42,19 @@ export const clubService = {
   },
 
   /**
-   * Atualiza o orçamento e a folha salarial do clube (HUB 5.0 - Finanças).
-   * Essencial para travar transações se o clube estourar o Fair Play Financeiro.
+   * Atualiza o balanço financeiro do clube (HUB 5.0 - Finanças).
+   * Controls budget and wages for Fair Play Financial rules.
    */
-  async updateFinancas(
+  async updateFinances(
     id: number,
-    novoOrcamento: number,
-    novaFolha: number,
+    newBudget: number,
+    newWageBill: number,
   ): Promise<boolean> {
     const { error } = await supabase
       .from("clubes")
       .update({
-        orcamento_transferencia: novoOrcamento,
-        folha_salarial_current: novaFolha,
+        orcamento_transferencia: newBudget,
+        folha_salarial_atual: newWageBill,
       })
       .eq("id", id);
 
@@ -72,18 +71,17 @@ export const clubService = {
 
   /**
    * Atualiza o nível das instalações do Centro de Treinamento e Departamento Médico (HUB 3.1).
-   * Lembra-te: Upgrades aqui reduzem a taxa de fadiga e o tempo de estaleiro dos atletas.
    */
-  async upgradeInfraestrutura(
+  async upgradeInfrastructure(
     id: number,
-    novoNivelCt: number,
-    novoNivelDm: number,
+    newTrainingLevel: number,
+    newMedicalLevel: number,
   ): Promise<boolean> {
     const { error } = await supabase
       .from("clubes")
       .update({
-        nivel_ct: novoNivelCt,
-        nivel_dm: novoNivelDm,
+        nivel_ct: newTrainingLevel,
+        nivel_dm: newMedicalLevel,
       })
       .eq("id", id);
 

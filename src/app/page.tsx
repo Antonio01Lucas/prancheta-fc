@@ -1,8 +1,8 @@
 "use client"; // Necessário porque estamos a consumir React Hooks e estados de cliente
 
-import { useClub } from "@/hooks/useClub";
-import { useSquad } from "@/hooks/useSquad";
-import { Jogador } from "@/types/game"; //
+import { useClub } from "../hooks/useClub";
+import { useSquad } from "../hooks/useSquad";
+import { Jogador } from "../types/game";
 import {
   Card,
   CardDescription,
