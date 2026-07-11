@@ -1,4 +1,4 @@
-"use client"; // Necessário porque consumimos estados, efeitos e hooks de cliente
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,23 +21,19 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-// 💡 Importamos o Loader para fazer o spin do processamento
-import { Loader2, Calendar } from "lucide-react";
+import { Loader2, Calendar, Shield, Users, UserCheck } from "lucide-react";
 
 export default function HomePage() {
   const router = useRouter();
 
-  // Estados para reter as escolhas vindas da tela de criação de carreira
   const [clubId, setClubId] = useState<number | null>(null);
   const [managerName, setManagerName] = useState<string>("");
-
-  // 💡 ESTADOS DO MOTOR DO TEMPO (Simulados localmente por enquanto)
   const [currentWeek, setCurrentWeek] = useState<number>(1);
   const [isAdvancing, setIsAdvancing] = useState<boolean>(false);
 
-  /**
-   * Ciclo de Vida: Executado assim que o componente monta no navegador.
-   */
+  // ESTADO TÁTICO: Guarda os IDs dos jogadores que foram escolhidos como titulares
+  const [titularIds, setTitularIds] = useState<number[]>([]);
+
   useEffect(() => {
     const storedClubId = localStorage.getItem("prancheta_club_id");
     const storedManagerName = localStorage.getItem("prancheta_manager_name");
@@ -53,27 +49,42 @@ export default function HomePage() {
     }, 0);
   }, [router]);
 
-  // Consumimos os nossos hooks passando o ID dinâmico
   const { clubDetails, isLoadingClubDetails } = useClub(clubId ?? undefined);
   const { squad, isLoadingSquad } = useSquad(clubId ?? undefined);
 
+  // 💡 Correção do Linter: Envolvemos a inicialização dos titulares no setTimeout
+  useEffect(() => {
+    if (squad && squad.length > 0 && titularIds.length === 0) {
+      const initialStarters = squad.slice(0, 11).map((p: Jogador) => p.id);
+
+      setTimeout(() => {
+        setTitularIds(initialStarters);
+      }, 0);
+    }
+  }, [squad, titularIds.length]);
+
   /**
-   * ⏳ GATILHO DO MOTOR DO TEMPO
-   * Simula o processamento da rodada (cansaço, táticas, finanças) antes de passar a semana.
+   * Alterna o status do jogador entre Titular e Reserva.
    */
+  const handleToggleStatus = (playerId: number) => {
+    setTitularIds((prev) => {
+      if (prev.includes(playerId)) {
+        return prev.filter((id) => id !== playerId);
+      } else {
+        return [...prev, playerId];
+      }
+    });
+  };
+
   const handleAdvanceWeek = () => {
     if (isAdvancing) return;
-
     setIsAdvancing(true);
-
-    // Simulamos um delay de 2 segundos para dar peso dramático ao processamento
     setTimeout(() => {
       setCurrentWeek((prev) => prev + 1);
       setIsAdvancing(false);
     }, 2000);
   };
 
-  // Estado de carregamento visual inicial
   if (!clubId || isLoadingClubDetails || isLoadingSquad) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-zinc-950 text-zinc-50">
@@ -89,30 +100,33 @@ export default function HomePage() {
     );
   }
 
+  const totalTitulares = titularIds.length;
+  const totalReservas = squad.length - totalTitulares;
+
   return (
     <main className="min-h-screen w-full bg-zinc-950 p-6 text-zinc-50 space-y-6 relative">
-      {/* OVERLAY VISUAL: Se estiver a processar a rodada, tranca o ecrã com uma mensagem tensa */}
+      {/* OVERLAY DE CARREGAMENTO */}
       {isAdvancing && (
-        <div className="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center transition-all animate-in fade-in duration-200">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 max-w-sm text-center space-y-4 shadow-2xl shadow-emerald-500/5">
+        <div className="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center transition-all">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 max-w-sm text-center space-y-4 shadow-2xl">
             <Loader2 className="h-8 w-8 animate-spin text-emerald-400 mx-auto" />
             <div className="space-y-1">
               <h3 className="font-bold text-lg tracking-tight">
                 Processando Calendário
               </h3>
               <p className="text-xs text-zinc-400">
-                Calculando desgaste físico, relatórios financeiros e resultados
-                da rodada...
+                Calculando desgaste de quem jogou e recuperação dos poupados...
               </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* HEADER: Informações Gerais do Clube Dinâmico */}
+      {/* HEADER */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-800 pb-6 gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">
+          <h1 className="text-3xl font-extrabold tracking-tight flex items-center gap-2">
+            <Shield className="h-7 w-7 text-emerald-500" />
             {clubDetails?.nome || "Clube Não Encontrado"}
           </h1>
           <p className="text-sm text-zinc-400">
@@ -123,9 +137,7 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* LADO DIREITO: Semana Atual, Divisão e o grande Botão Avançar */}
         <div className="flex flex-wrap items-center gap-4 w-full md:w-auto justify-between md:justify-end">
-          {/* Indicador de Semana */}
           <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono">
             <Calendar className="h-3.5 w-3.5 text-zinc-500" />
             <span className="text-zinc-400">SEMANA:</span>
@@ -133,30 +145,23 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Badge className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold px-3 py-1.5 hover:bg-emerald-500/10">
+            <Badge className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold px-3 py-1.5">
               SÉRIE {clubDetails?.divisao || "N/A"}
             </Badge>
 
-            {/* 🔥 O BOTÃO DO GAME LOOP */}
+            {/* 💡 Correção do Linter: Removemos as aspas soltas do texto do botão */}
             <Button
               onClick={handleAdvanceWeek}
               disabled={isAdvancing}
-              className="bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold tracking-wide shadow-lg shadow-emerald-500/10 transition-all flex items-center gap-2 h-9"
+              className="bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold tracking-wide shadow-lg transition-all flex items-center gap-2 h-9"
             >
-              {isAdvancing ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Processando...
-                </>
-              ) : (
-                "Avançar Semana"
-              )}
+              {isAdvancing ? "Processando..." : "Avançar Semana"}
             </Button>
           </div>
         </div>
       </header>
 
-      {/* METRICAS FINANCEIRAS E DE INFRAESTRUTURA */}
+      {/* DASHBOARDS METRICAS */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
@@ -175,17 +180,14 @@ export default function HomePage() {
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
             <CardDescription className="text-zinc-400 text-xs uppercase tracking-wider">
-              Folha Salarial (Atual / Máxima)
+              Resumo do Elenco
             </CardDescription>
-            <CardTitle className="text-xl font-bold">
-              €{" "}
-              {(clubDetails?.folha_salarial_atual ?? 0).toLocaleString("pt-PT")}
-              <span className="text-zinc-500 text-sm font-normal">
-                {" "}
-                / €{" "}
-                {(clubDetails?.folha_salarial_maxima ?? 0).toLocaleString(
-                  "pt-PT",
-                )}
+            <CardTitle className="text-xl font-bold flex gap-4 mt-1">
+              <span className="text-emerald-400 text-sm flex items-center gap-1">
+                <UserCheck className="h-4 w-4" /> {totalTitulares} Titulares
+              </span>
+              <span className="text-zinc-400 text-sm flex items-center gap-1">
+                <Users className="h-4 w-4" /> {totalReservas} Reservas
               </span>
             </CardTitle>
           </CardHeader>
@@ -204,7 +206,7 @@ export default function HomePage() {
                 </strong>
               </span>
               <span>
-                Dep. Médico:{" "}
+                DM:{" "}
                 <strong className="text-amber-400">
                   {clubDetails?.nivel_dm ?? 1}/5
                 </strong>
@@ -214,15 +216,15 @@ export default function HomePage() {
         </Card>
       </section>
 
-      {/* TABELA DE ELENCO / PLANTEL PRINCIPAL */}
-      <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-        <div className="mb-4">
+      {/* SEÇÃO PRINCIPAL DE ESCALAÇÃO */}
+      <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
+        <div>
           <h2 className="text-xl font-bold tracking-tight">
-            Plantel Profissional
+            Painel de Escalação e Tática
           </h2>
           <p className="text-xs text-zinc-400">
-            Visão geral sobre os macro-atributos e condições médicas dos atletas
-            disponíveis.
+            Alterne o status dos atletas para definir quem inicia a partida da
+            rodada.
           </p>
         </div>
 
@@ -234,13 +236,13 @@ export default function HomePage() {
           <Table>
             <TableHeader className="border-zinc-800 hover:bg-transparent">
               <TableRow className="border-zinc-800 hover:bg-transparent">
+                <TableHead className="text-zinc-300">Status</TableHead>
                 <TableHead className="text-zinc-300">Nome</TableHead>
-                <TableHead className="text-zinc-300 text-center">Pos</TableHead>
                 <TableHead className="text-zinc-300 text-center">
-                  Idade
+                  Posição
                 </TableHead>
                 <TableHead className="text-zinc-300 text-center">
-                  Criação
+                  Idade
                 </TableHead>
                 <TableHead className="text-zinc-300 text-center">
                   Fin.
@@ -251,50 +253,89 @@ export default function HomePage() {
                 <TableHead className="text-zinc-300 text-center">
                   Stamina
                 </TableHead>
-                <TableHead className="text-zinc-300 text-right">
+                <TableHead className="text-zinc-300 text-center">
                   Forma Física
                 </TableHead>
+                <TableHead className="text-zinc-300 text-right">Ação</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {squad.map((player: Jogador) => (
-                <TableRow
-                  key={player.id}
-                  className="border-zinc-800 hover:bg-zinc-800/40 transition-colors"
-                >
-                  <TableCell className="font-medium">{player.nome}</TableCell>
-                  <TableCell className="text-center">
-                    <Badge
-                      variant="outline"
-                      className="border-zinc-700 bg-zinc-800 text-zinc-300 font-mono text-xs"
-                    >
-                      {player.posicao}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-center text-zinc-400">
-                    {player.idade}
-                  </TableCell>
-                  <TableCell className="text-center font-mono">
-                    {player.criacao}
-                  </TableCell>
-                  <TableCell className="text-center font-mono">
-                    {player.finalizacao}
-                  </TableCell>
-                  <TableCell className="text-center font-mono">
-                    {player.desarme}
-                  </TableCell>
-                  <TableCell className="text-center font-mono">
-                    {player.stamina}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span
-                      className={`font-mono font-semibold ${player.forma_fisica < 80 ? "text-red-400" : "text-emerald-400"}`}
-                    >
-                      {player.forma_fisica}%
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {squad.map((player: Jogador) => {
+                const isTitular = titularIds.includes(player.id);
+
+                return (
+                  <TableRow
+                    key={player.id}
+                    className={`border-zinc-800 transition-colors ${
+                      isTitular
+                        ? "bg-emerald-500/5 hover:bg-emerald-500/10"
+                        : "hover:bg-zinc-800/40"
+                    }`}
+                  >
+                    <TableCell>
+                      {isTitular ? (
+                        <Badge className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold font-mono">
+                          TITULAR
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="text-zinc-500 border-zinc-800 font-medium font-mono"
+                        >
+                          RESERVA
+                        </Badge>
+                      )}
+                    </TableCell>
+
+                    <TableCell className="font-bold">{player.nome}</TableCell>
+
+                    <TableCell className="text-center">
+                      <Badge
+                        variant="outline"
+                        className="border-zinc-700 bg-zinc-800 text-zinc-300 font-mono text-xs"
+                      >
+                        {player.posicao}
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell className="text-center text-zinc-400">
+                      {player.idade}
+                    </TableCell>
+                    <TableCell className="text-center font-mono text-zinc-300">
+                      {player.finalizacao}
+                    </TableCell>
+                    <TableCell className="text-center font-mono text-zinc-300">
+                      {player.desarme}
+                    </TableCell>
+                    <TableCell className="text-center font-mono text-zinc-300">
+                      {player.stamina}
+                    </TableCell>
+
+                    <TableCell className="text-center">
+                      <span
+                        className={`font-mono font-semibold ${player.forma_fisica < 80 ? "text-red-400" : "text-emerald-400"}`}
+                      >
+                        {player.forma_fisica}%
+                      </span>
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <Button
+                        size="sm"
+                        variant={isTitular ? "destructive" : "outline"}
+                        className={`h-7 px-3 text-xs font-semibold rounded-md transition-all ${
+                          !isTitular
+                            ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                            : ""
+                        }`}
+                        onClick={() => handleToggleStatus(player.id)}
+                      >
+                        {isTitular ? "Poupar" : "Escalar"}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
