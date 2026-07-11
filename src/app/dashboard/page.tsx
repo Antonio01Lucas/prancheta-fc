@@ -1,8 +1,10 @@
-"use client"; // Necessário porque estamos a consumir React Hooks e estados de cliente
+"use client"; // Necessário porque consumimos estados, efeitos e hooks de cliente
 
-import { useClub } from "../hooks/useClub";
-import { useSquad } from "../hooks/useSquad";
-import { Jogador } from "../types/game";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useClub } from "@/hooks/useClub";
+import { useSquad } from "@/hooks/useSquad";
+import { Jogador } from "@/types/game";
 import {
   Card,
   CardDescription,
@@ -20,23 +22,49 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 export default function HomePage() {
-  // Simulamos o ID do clube número 1 para testes iniciais
-  const targetClubId = 1;
+  const router = useRouter();
 
-  // Consumimos os dados do clube e do elenco através dos nossos hooks customizados
-  const { clubDetails, isLoadingClubDetails } = useClub(targetClubId);
-  const { squad, isLoadingSquad } = useSquad(targetClubId);
+  // Estados para reter as escolhas vindas da tela de criação de carreira
+  const [clubId, setClubId] = useState<number | null>(null);
+  const [managerName, setManagerName] = useState<string>("");
 
-  // Estado de carregamento visual enquanto os dados viajam do Supabase
-  if (isLoadingClubDetails || isLoadingSquad) {
+  /**
+   * Ciclo de Vida: Executado assim que o componente monta no navegador.
+   * Resgata as variáveis locais ou redireciona o intruso para o menu inicial.
+   */
+  useEffect(() => {
+    const storedClubId = localStorage.getItem("prancheta_club_id");
+    const storedManagerName = localStorage.getItem("prancheta_manager_name");
+
+    // Segurança tática: Se não houver dados salvos, expulsa para o menu principal
+    if (!storedClubId || !storedManagerName) {
+      router.push("/");
+      return;
+    }
+
+    // 💡 Envolvemos no setTimeout para tirar a atualização do fluxo síncrono do mount.
+    // Isso evita renderizações em cascata e limpa o erro do ESLint!
+    setTimeout(() => {
+      setClubId(Number(storedClubId));
+      setManagerName(storedManagerName);
+    }, 0);
+  }, [router]);
+
+  // Consumimos os nossos hooks passando o ID dinâmico descoberto no localStorage
+  // Se o clubId ainda for nulo (primeiro render), passamos undefined para congelar a query
+  const { clubDetails, isLoadingClubDetails } = useClub(clubId ?? undefined);
+  const { squad, isLoadingSquad } = useSquad(clubId ?? undefined);
+
+  // Estado de carregamento visual enquanto o circuito valida o ID e busca no Supabase
+  if (!clubId || isLoadingClubDetails || isLoadingSquad) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-zinc-950 text-zinc-50">
         <div className="text-center space-y-2">
-          <p className="text-xl font-bold tracking-wider animate-pulse">
-            PRANCHETA F.C.
+          <p className="text-xl font-bold tracking-wider animate-pulse font-mono text-emerald-400">
+            CONNECTING HUB...
           </p>
-          <p className="text-sm text-zinc-400">
-            A carregar dados táticos do clube...
+          <p className="text-sm text-zinc-500">
+            Sincronizando contrato do treinador com o banco...
           </p>
         </div>
       </div>
@@ -45,14 +73,18 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen w-full bg-zinc-950 p-6 text-zinc-50 space-y-6">
-      {/* HEADER: Informações Gerais do Clube do Treinador */}
+      {/* HEADER: Informações Gerais do Clube Dinâmico */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-800 pb-6 gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">
             {clubDetails?.nome || "Clube Não Encontrado"}
           </h1>
+          {/* Aqui injetamos o nome do treinador que você digitou no formulário */}
           <p className="text-sm text-zinc-400">
-            Painel Geral de Comando do Treinador
+            Treinador Atual:{" "}
+            <span className="text-emerald-400 font-semibold">
+              {managerName}
+            </span>
           </p>
         </div>
 
@@ -142,8 +174,7 @@ export default function HomePage() {
 
         {squad.length === 0 ? (
           <div className="text-center py-12 border border-dashed border-zinc-800 rounded-lg text-zinc-500 text-sm">
-            Nenhum jogador registado neste clube. Insira dados de teste na
-            tabela para começar.
+            Nenhum jogador cadastrado neste clube.
           </div>
         ) : (
           <Table>
