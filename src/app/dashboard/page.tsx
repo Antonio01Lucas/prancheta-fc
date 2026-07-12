@@ -1,5 +1,6 @@
 "use client";
 
+import { supabase } from "@/services/supabaseClient";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useClub } from "@/hooks/useClub";
@@ -76,13 +77,51 @@ export default function HomePage() {
     });
   };
 
-  const handleAdvanceWeek = () => {
-    if (isAdvancing) return;
+  /**
+   * ⏳ MOTOR DO TEMPO REAL (Fatia Vertical)
+   * Processa o desgaste dos titulares, a recuperação dos reservas e salva tudo no Supabase.
+   */
+  const handleAdvanceWeek = async () => {
+    // Bloqueia cliques duplicados ou avanço se o elenco não estiver carregado
+    if (isAdvancing || !squad || squad.length === 0) return;
+
     setIsAdvancing(true);
-    setTimeout(() => {
+
+    try {
+      // 📐 REGRA DE NEGÓCIO TÁTICA:
+      // Criamos uma lista de promessas de atualização. Cada jogador ganha o seu cálculo.
+      const updatePromises = squad.map((player) => {
+        const isTitular = titularIds.includes(player.id);
+
+        // Titular perde 12% de condição física. Reserva recupera 15% (até ao limite de 100%).
+        const mudanca = isTitular ? -12 : 15;
+        const novaForma = Math.max(
+          0,
+          Math.min(100, player.forma_fisica + mudanca),
+        );
+
+        // Prepara a query de update para este ID específico
+        return supabase
+          .from("jogadores")
+          .update({ forma_fisica: novaForma })
+          .eq("id", player.id);
+      });
+
+      // 🔥 Disparamos todas as atualizações em paralelo no Supabase
+      await Promise.all(updatePromises);
+
+      // Se tudo correr bem, avançamos a semana no painel do treinador
       setCurrentWeek((prev) => prev + 1);
+
+      // 🚀 Truque Tático para o Alpha Build:
+      // Como os nossos hooks customizados leram o banco no início, forçamos um reload rápido
+      // da janela para a tabela re-renderizar os novos valores atualizados de forma física.
+      window.location.reload();
+    } catch (error) {
+      console.error("Erro crítico ao processar a rodada tática:", error);
+    } finally {
       setIsAdvancing(false);
-    }, 2000);
+    }
   };
 
   if (!clubId || isLoadingClubDetails || isLoadingSquad) {
