@@ -10,6 +10,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardContent,
 } from "@/components/ui/card";
 import {
   Table,
@@ -21,8 +22,29 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Calendar, Shield, Users, UserCheck } from "lucide-react";
+import {
+  Loader2,
+  Calendar,
+  Shield,
+  Users,
+  UserCheck,
+  Trophy,
+  Target,
+  Flame,
+} from "lucide-react";
 import { supabase } from "@/services/supabaseClient";
+
+// Interface interna simples para tipar o nosso placar estético
+interface MatchResult {
+  homeTeam: string;
+  awayTeam: string;
+  homeScore: number;
+  awayScore: number;
+  scorers: string[];
+  possession: number;
+  shots: number;
+  fouls: number;
+}
 
 export default function HomePage() {
   const router = useRouter();
@@ -30,19 +52,21 @@ export default function HomePage() {
   const [clubId, setClubId] = useState<number | null>(null);
   const [managerName, setManagerName] = useState<string>("");
   const [isAdvancing, setIsAdvancing] = useState<boolean>(false);
-
-  // 💡 Inicializa o estado da semana como 1 por padrão
   const [currentWeek, setCurrentWeek] = useState<number>(1);
   const [titularIds, setTitularIds] = useState<number[]>([]);
 
+  // 💡 ESTADO DO PLACAR: Guarda o JSON do último jogo processado
+  const [lastMatch, setLastMatch] = useState<MatchResult | null>(null);
+
   /**
-   * Ciclo de Vida: Resgata as variáveis e a semana salva no localStorage
+   * Ciclo de Vida: Carrega o save e o último placar guardado no navegador
    */
   useEffect(() => {
     const storedClubId = localStorage.getItem("prancheta_club_id");
     const storedManagerName = localStorage.getItem("prancheta_manager_name");
-    // 💡 Tenta ler a semana salva. Se não existir, assume a semana 1
     const storedWeek = localStorage.getItem("prancheta_current_week") || "1";
+    // 💡 Tenta ler o último jogo salvo
+    const storedMatch = localStorage.getItem("prancheta_last_match");
 
     if (!storedClubId || !storedManagerName) {
       router.push("/");
@@ -52,7 +76,11 @@ export default function HomePage() {
     setTimeout(() => {
       setClubId(Number(storedClubId));
       setManagerName(storedManagerName);
-      setCurrentWeek(Number(storedWeek)); // Garante que a semana persiste após o reload
+      setCurrentWeek(Number(storedWeek));
+
+      if (storedMatch) {
+        setLastMatch(JSON.parse(storedMatch));
+      }
     }, 0);
   }, [router]);
 
@@ -80,14 +108,15 @@ export default function HomePage() {
   };
 
   /**
-   * ⏳ MOTOR DO TEMPO REAL (Com Persistência de Semana)
+   * ⏳ MOTOR DO TEMPO REAL (Com Geração Estética de Placar)
    */
   const handleAdvanceWeek = async () => {
-    if (isAdvancing || !squad || squad.length === 0) return;
+    if (isAdvancing || !squad || squad.length === 0 || !clubDetails) return;
 
     setIsAdvancing(true);
 
     try {
+      // 1. Atualiza a estamina dos jogadores no banco de dados
       const responses = await Promise.all(
         squad.map(async (player) => {
           const isTitular = titularIds.includes(player.id);
@@ -107,25 +136,45 @@ export default function HomePage() {
       );
 
       const jogadoresComErro = responses.filter((r) => r.error !== null);
-
       if (jogadoresComErro.length > 0) {
-        console.error(
-          "🚨 Erro Crítico do Supabase detectado:",
-          jogadoresComErro,
-        );
-        alert(
-          "O banco recusou a atualização. Verifique o console do navegador (F12).",
-        );
+        console.error("🚨 Erro Crítico do Supabase:", jogadoresComErro);
+        alert("O banco recusou a atualização.");
         setIsAdvancing(false);
         return;
       }
 
-      // 💡 CÁLCULO DO NOVO SAVE LOCAL:
-      // Calculamos a próxima semana e guardamos no localStorage ANTES do recarregamento
+      // 💡 2. SIMULADOR ESTÉTICO DE PLACAR (Para validar o layout do card)
+      // Escolhe um titular aleatório para ser o herói que marcou o golo
+      const nomesTitulares = squad
+        .filter((p) => titularIds.includes(p.id))
+        .map((p) => p.nome);
+      const heroiDoJogo =
+        nomesTitulares.length > 0
+          ? nomesTitulares[Math.floor(Math.random() * nomesTitulares.length)]
+          : "Atacante";
+
+      const placarSimulado: MatchResult = {
+        homeTeam: clubDetails.nome,
+        awayTeam: "Sporting Alpha V0",
+        homeScore: Math.floor(Math.random() * 4), // Gera de 0 a 3 golos
+        awayScore: Math.floor(Math.random() * 3),
+        scorers: [`${heroiDoJogo} (34')`, "Adversário (71')"],
+        possession: Math.floor(Math.random() * (65 - 45 + 1)) + 45, // Posse entre 45% e 65%
+        shots: Math.floor(Math.random() * 8) + 6,
+        fouls: Math.floor(Math.random() * 6) + 8,
+      };
+
+      // Salva o resultado no localStorage para sobreviver ao F5
+      localStorage.setItem(
+        "prancheta_last_match",
+        JSON.stringify(placarSimulado),
+      );
+
+      // Avança a variável do calendário
       const nextWeek = currentWeek + 1;
       localStorage.setItem("prancheta_current_week", String(nextWeek));
 
-      // Dispara o recarregamento para trazer as staminas novas do banco
+      // Executa a recarga limpa para puxar as staminas atualizadas
       window.location.reload();
     } catch (error) {
       console.error("Erro no fluxo do JavaScript:", error);
@@ -154,6 +203,7 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen w-full bg-zinc-950 p-6 text-zinc-50 space-y-6 relative">
+      {/* OVERLAY DE CARREGAMENTO */}
       {isAdvancing && (
         <div className="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center transition-all">
           <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 max-w-sm text-center space-y-4 shadow-2xl">
@@ -163,13 +213,14 @@ export default function HomePage() {
                 Processando Calendário
               </h3>
               <p className="text-xs text-zinc-400">
-                Calculando desgaste de quem jogou e recuperação dos poupados...
+                Simulando os 90 minutos de jogo e calculando táticas...
               </p>
             </div>
           </div>
         </div>
       )}
 
+      {/* HEADER */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-800 pb-6 gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight flex items-center gap-2">
@@ -207,6 +258,7 @@ export default function HomePage() {
         </div>
       </header>
 
+      {/* DASHBOARDS METRICAS */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
@@ -261,6 +313,112 @@ export default function HomePage() {
         </Card>
       </section>
 
+      {/* 💡 NOVO COMPONENTE VISUAL: CARD ELEGANTE DO ÚLTIMO JOGO */}
+      {lastMatch && (
+        <Card className="bg-zinc-900 border-zinc-800 text-zinc-50 overflow-hidden shadow-xl shadow-black/30">
+          <div className="bg-zinc-800/40 border-b border-zinc-800 px-6 py-3 flex justify-between items-center">
+            <div className="text-xs font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
+              <Trophy className="h-3.5 w-3.5 text-amber-500" /> Relatório da
+              Rodada Anterior
+            </div>
+            <Badge
+              variant="outline"
+              className="text-[10px] font-mono border-zinc-700 bg-zinc-900 text-zinc-400"
+            >
+              CONCLUÍDO
+            </Badge>
+          </div>
+          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            {/* Bloco Central do Placar (Times e Gols) */}
+            <div className="md:col-span-2 space-y-4 border-r border-zinc-800/60 pr-0 md:pr-6">
+              <div className="flex justify-between items-center bg-zinc-950/40 p-4 rounded-xl border border-zinc-800/40">
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center font-black text-emerald-400 text-xs font-mono">
+                    C1
+                  </div>
+                  <span className="font-extrabold tracking-tight text-sm md:text-base">
+                    {lastMatch.homeTeam}
+                  </span>
+                </div>
+                <span className="text-2xl md:text-3xl font-black font-mono text-emerald-400 bg-zinc-900 px-3 py-1 rounded-lg tracking-tighter border border-zinc-800">
+                  {lastMatch.homeScore}
+                </span>
+              </div>
+
+              <div className="flex justify-between items-center bg-zinc-950/40 p-4 rounded-xl border border-zinc-800/40">
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center font-black text-zinc-400 text-xs font-mono">
+                    C2
+                  </div>
+                  <span className="font-bold tracking-tight text-sm md:text-base text-zinc-300">
+                    {lastMatch.awayTeam}
+                  </span>
+                </div>
+                <span className="text-2xl md:text-3xl font-black font-mono text-zinc-400 bg-zinc-900 px-3 py-1 rounded-lg tracking-tighter border border-zinc-800">
+                  {lastMatch.awayScore}
+                </span>
+              </div>
+
+              {/* Lista Dinâmica de Marcadores de Golo */}
+              <div className="text-[11px] text-zinc-400 font-medium flex flex-wrap gap-x-4 gap-y-1 bg-zinc-950/20 p-2 rounded-lg border border-zinc-800/20">
+                <span className="text-zinc-500 font-bold uppercase tracking-wider font-mono">
+                  Golos:
+                </span>
+                {lastMatch.scorers.map((scorer, idx) => (
+                  <span key={idx} className="flex items-center gap-1">
+                    ⚽ {scorer}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Bloco Lateral de Estatísticas de Jogo */}
+            <div className="space-y-3.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2 flex items-center gap-1">
+                <Target className="h-3.5 w-3.5" /> Estatísticas Técnicas
+              </div>
+
+              {/* Barra de Posse de Bola */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs font-mono font-semibold text-zinc-400">
+                  <span>Posse de Bola</span>
+                  <span className="text-emerald-400">
+                    {lastMatch.possession}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+                  <div
+                    className="h-full bg-emerald-500 transition-all rounded-full"
+                    style={{ width: `${lastMatch.possession}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Finalizações */}
+              <div className="flex justify-between items-center border-b border-zinc-800/60 pb-1.5 text-xs">
+                <span className="text-zinc-400 font-medium">
+                  Finalizações Totais
+                </span>
+                <span className="font-mono font-bold text-zinc-200">
+                  {lastMatch.shots}
+                </span>
+              </div>
+
+              {/* Faltas Cometidas */}
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-zinc-400 font-medium">
+                  Faltas Cometidas
+                </span>
+                <span className="font-mono font-bold text-zinc-200 flex items-center gap-1">
+                  <Flame className="h-3 w-3 text-amber-500" /> {lastMatch.fouls}
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* SEÇÃO PRINCIPAL DE ESCALAÇÃO */}
       <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight">
