@@ -26,15 +26,15 @@ import {
   Loader2,
   Calendar,
   Shield,
-  Users,
-  UserCheck,
   Trophy,
   Target,
   Flame,
+  Activity,
 } from "lucide-react";
 import { supabase } from "@/services/supabaseClient";
 
 interface MatchResult {
+  week: number; // 💡 Identifica a rodada em que o jogo aconteceu
   homeTeam: string;
   awayTeam: string;
   homeScore: number;
@@ -56,11 +56,16 @@ export default function HomePage() {
   const [titularIds, setTitularIds] = useState<number[]>([]);
   const [lastMatch, setLastMatch] = useState<MatchResult | null>(null);
 
+  // 💡 ESTADO DO HISTÓRICO: Guarda a lista de todas as partidas da temporada
+  const [matchHistory, setMatchHistory] = useState<MatchResult[]>([]);
+
   useEffect(() => {
     const storedClubId = localStorage.getItem("prancheta_club_id");
     const storedManagerName = localStorage.getItem("prancheta_manager_name");
     const storedWeek = localStorage.getItem("prancheta_current_week") || "1";
     const storedMatch = localStorage.getItem("prancheta_last_match");
+    // 💡 Recupera a lista completa de jogos gravados
+    const storedHistory = localStorage.getItem("prancheta_match_history");
 
     if (!storedClubId || !storedManagerName) {
       router.push("/");
@@ -74,6 +79,9 @@ export default function HomePage() {
 
       if (storedMatch) {
         setLastMatch(JSON.parse(storedMatch));
+      }
+      if (storedHistory) {
+        setMatchHistory(JSON.parse(storedHistory));
       }
     }, 0);
   }, [router]);
@@ -217,13 +225,14 @@ export default function HomePage() {
         .eq("id", clubId);
 
       if (financeError) {
-        console.error("🚨 Erro Crítico nas Finanças do Clube:", financeError);
-        alert("O banco recusou a atualização financeira. Verifique o console.");
+        console.error("🚨 Erro Crítico nas Finanças:", financeError);
+        alert("O banco recusou a atualização financeira.");
         setIsAdvancing(false);
         return;
       }
 
       const resultadoFinal: MatchResult = {
+        week: currentWeek, // Grava a rodada antes do incremento
         homeTeam: clubDetails.nome,
         awayTeam: "Sporting Alpha V0",
         homeScore,
@@ -235,12 +244,18 @@ export default function HomePage() {
         revenue: receitaBilheteria,
       };
 
+      // 💡 4. INTEGRAÇÃO DO HISTÓRICO CUMULATIVO
+      const currentHistory = [...matchHistory, resultadoFinal];
+      localStorage.setItem(
+        "prancheta_match_history",
+        JSON.stringify(currentHistory),
+      );
       localStorage.setItem(
         "prancheta_last_match",
         JSON.stringify(resultadoFinal),
       );
-      localStorage.setItem("prancheta_current_week", String(currentWeek + 1));
 
+      localStorage.setItem("prancheta_current_week", String(currentWeek + 1));
       window.location.reload();
     } catch (error) {
       console.error("Erro no fluxo do JavaScript:", error);
@@ -264,8 +279,16 @@ export default function HomePage() {
     );
   }
 
-  const totalTitulares = titularIds.length;
-  const totalReservas = squad.length - totalTitulares;
+  // 💡 CÁLCULO DAS MÉTRICAS DE CAMPANHA DA TEMPORADA
+  const vitorias = matchHistory.filter((m) => m.homeScore > m.awayScore).length;
+  const empates = matchHistory.filter(
+    (m) => m.homeScore === m.awayScore,
+  ).length;
+  const derrotas = matchHistory.filter((m) => m.homeScore < m.awayScore).length;
+  const pontos = vitorias * 3 + empates;
+
+  // Captura os últimos 5 jogos para fazer a barra de forma recente
+  const formaRecente = matchHistory.slice(-5);
 
   return (
     <main className="min-h-screen w-full bg-zinc-950 p-6 text-zinc-50 space-y-6 relative">
@@ -279,7 +302,7 @@ export default function HomePage() {
                 Processando Calendário
               </h3>
               <p className="text-xs text-zinc-400">
-                Contabilizando bilheteria e atualizando os cofres do clube...
+                Rodando motores do Match Engine e salvando relatórios...
               </p>
             </div>
           </div>
@@ -324,7 +347,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* DASHBOARDS METRICAS */}
+      {/* DASHBOARDS METRICAS EXPANSIBILIZADAS */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
@@ -340,54 +363,72 @@ export default function HomePage() {
           </CardHeader>
         </Card>
 
+        {/* 💡 CARD ADAPTADO: Agora exibe os pontos e cartel de Vitórias/Empates/Derrotas */}
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
             <CardDescription className="text-zinc-400 text-xs uppercase tracking-wider">
-              Resumo do Elenco
+              Rendimento na Liga
             </CardDescription>
-            <CardTitle className="text-xl font-bold flex gap-4 mt-1">
-              <span className="text-emerald-400 text-sm flex items-center gap-1">
-                <UserCheck className="h-4 w-4" /> {totalTitulares} Titulares
+            <CardTitle className="text-xl font-bold flex flex-col mt-0.5 space-y-1">
+              <span className="text-emerald-400 text-2xl font-black font-mono">
+                {pontos}{" "}
+                <span className="text-xs font-sans text-zinc-400 font-normal">
+                  PTS
+                </span>
               </span>
-              <span className="text-zinc-400 text-sm flex items-center gap-1">
-                <Users className="h-4 w-4" /> {totalReservas} Reservas
+              <span className="text-zinc-400 text-xs font-mono font-medium flex gap-3">
+                <span className="text-emerald-400">{vitorias}V</span>
+                <span className="text-amber-400">{empates}E</span>
+                <span className="text-rose-400">{derrotas}D</span>
               </span>
             </CardTitle>
           </CardHeader>
         </Card>
 
+        {/* 💡 CARD ADAPTADO: Exibe a sequência de forma recente tática */}
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
             <CardDescription className="text-zinc-400 text-xs uppercase tracking-wider">
-              Instalações do Clube
+              Forma Recente (Últimos 5)
             </CardDescription>
-            <CardTitle className="text-base flex gap-4 font-semibold mt-1">
-              <span>
-                CT:{" "}
-                <strong className="text-amber-400">
-                  {clubDetails?.nivel_ct ?? 1}/5
-                </strong>
-              </span>
-              <span>
-                DM:{" "}
-                <strong className="text-amber-400">
-                  {clubDetails?.nivel_dm ?? 1}/5
-                </strong>
-              </span>
+            <CardTitle className="flex items-center gap-2 mt-2 h-8">
+              {formaRecente.length === 0 ? (
+                <span className="text-xs font-sans font-normal text-zinc-500 italic">
+                  Nenhum jogo disputado
+                </span>
+              ) : (
+                formaRecente.map((match, idx) => {
+                  const isWin = match.homeScore > match.awayScore;
+                  const isDraw = match.homeScore === match.awayScore;
+                  return (
+                    <span
+                      key={idx}
+                      className={`h-6 w-6 rounded-full flex items-center justify-center font-mono text-[10px] font-black border ${
+                        isWin
+                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                          : isDraw
+                            ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                            : "bg-rose-500/10 text-rose-400 border-rose-500/30"
+                      }`}
+                    >
+                      {isWin ? "V" : isDraw ? "E" : "D"}
+                    </span>
+                  );
+                })
+              )}
             </CardTitle>
           </CardHeader>
         </Card>
       </section>
 
-      {/* CARD DO ÚLTIMO JOGO */}
+      {/* BLOCADO: CARD DO ÚLTIMO JOGO */}
       {lastMatch && (
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50 overflow-hidden shadow-xl shadow-black/30">
           <div className="bg-zinc-800/40 border-b border-zinc-800 px-6 py-3 flex justify-between items-center">
             <div className="text-xs font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-1.5">
-              <Trophy className="h-3.5 w-3.5 text-amber-500" /> Relatório da
-              Rodada Anterior
+              <Trophy className="h-3.5 w-3.5 text-amber-500" /> Rodada{" "}
+              {lastMatch.week} - Placar do Jogo
             </div>
-            {/* 💡 Vacina Aplicada: Adicionado Fallback (?? 0) para evitar quebras em saves antigos */}
             <Badge
               variant="outline"
               className="text-[10px] font-mono bg-zinc-900 text-emerald-400 border-emerald-500/20"
@@ -483,6 +524,60 @@ export default function HomePage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* 💡 NOVO COMPONENTE VISUAL: LISTA HISTÓRICA COMPACTA DA TEMPORADA */}
+      {matchHistory.length > 0 && (
+        <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <Activity className="h-5 w-5 text-emerald-500" />
+            <div>
+              <h2 className="text-lg font-bold tracking-tight">
+                Histórico de Partidas da Carreira
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Linha do tempo cronológica com a performance do time em todas as
+                rodadas.
+              </p>
+            </div>
+          </div>
+          <div className="max-h-5 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-950/30 p-2 space-y-2 font-mono scrollbar-thin">
+            {[...matchHistory].reverse().map((match, index) => {
+              const venceu = match.homeScore > match.awayScore;
+              const empatou = match.homeScore === match.awayScore;
+              return (
+                <div
+                  key={index}
+                  className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-zinc-900/50 p-3 rounded-lg border border-zinc-800/60 text-xs gap-2"
+                >
+                  <span className="text-zinc-500 font-bold">
+                    RODADA {match.week}
+                  </span>
+                  <div className="flex items-center gap-2 font-sans font-semibold">
+                    <span className="text-zinc-200">{match.homeTeam}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded font-mono text-xs font-bold ${
+                        venceu
+                          ? "bg-emerald-500/20 text-emerald-400"
+                          : empatou
+                            ? "bg-amber-500/20 text-amber-400"
+                            : "bg-rose-500/20 text-rose-400"
+                      }`}
+                    >
+                      {match.homeScore} - {match.awayScore}
+                    </span>
+                    <span className="text-zinc-400 text-xs font-normal">
+                      {match.awayTeam}
+                    </span>
+                  </div>
+                  <span className="text-zinc-400 text-[11px] font-sans">
+                    📈 {match.possession}% Posse | 🎯 {match.shots} Chutes
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* PAINEL DE ESCALAÇÃO */}
