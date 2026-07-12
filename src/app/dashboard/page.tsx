@@ -1,6 +1,5 @@
 "use client";
 
-import { supabase } from "@/services/supabaseClient";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useClub } from "@/hooks/useClub";
@@ -23,21 +22,27 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, Calendar, Shield, Users, UserCheck } from "lucide-react";
+import { supabase } from "@/services/supabaseClient";
 
 export default function HomePage() {
   const router = useRouter();
 
   const [clubId, setClubId] = useState<number | null>(null);
   const [managerName, setManagerName] = useState<string>("");
-  const [currentWeek, setCurrentWeek] = useState<number>(1);
   const [isAdvancing, setIsAdvancing] = useState<boolean>(false);
 
-  // ESTADO TÁTICO: Guarda os IDs dos jogadores que foram escolhidos como titulares
+  // 💡 Inicializa o estado da semana como 1 por padrão
+  const [currentWeek, setCurrentWeek] = useState<number>(1);
   const [titularIds, setTitularIds] = useState<number[]>([]);
 
+  /**
+   * Ciclo de Vida: Resgata as variáveis e a semana salva no localStorage
+   */
   useEffect(() => {
     const storedClubId = localStorage.getItem("prancheta_club_id");
     const storedManagerName = localStorage.getItem("prancheta_manager_name");
+    // 💡 Tenta ler a semana salva. Se não existir, assume a semana 1
+    const storedWeek = localStorage.getItem("prancheta_current_week") || "1";
 
     if (!storedClubId || !storedManagerName) {
       router.push("/");
@@ -47,13 +52,13 @@ export default function HomePage() {
     setTimeout(() => {
       setClubId(Number(storedClubId));
       setManagerName(storedManagerName);
+      setCurrentWeek(Number(storedWeek)); // Garante que a semana persiste após o reload
     }, 0);
   }, [router]);
 
   const { clubDetails, isLoadingClubDetails } = useClub(clubId ?? undefined);
   const { squad, isLoadingSquad } = useSquad(clubId ?? undefined);
 
-  // 💡 Correção do Linter: Envolvemos a inicialização dos titulares no setTimeout
   useEffect(() => {
     if (squad && squad.length > 0 && titularIds.length === 0) {
       const initialStarters = squad.slice(0, 11).map((p: Jogador) => p.id);
@@ -64,9 +69,6 @@ export default function HomePage() {
     }
   }, [squad, titularIds.length]);
 
-  /**
-   * Alterna o status do jogador entre Titular e Reserva.
-   */
   const handleToggleStatus = (playerId: number) => {
     setTitularIds((prev) => {
       if (prev.includes(playerId)) {
@@ -78,47 +80,55 @@ export default function HomePage() {
   };
 
   /**
-   * ⏳ MOTOR DO TEMPO REAL (Fatia Vertical)
-   * Processa o desgaste dos titulares, a recuperação dos reservas e salva tudo no Supabase.
+   * ⏳ MOTOR DO TEMPO REAL (Com Persistência de Semana)
    */
   const handleAdvanceWeek = async () => {
-    // Bloqueia cliques duplicados ou avanço se o elenco não estiver carregado
     if (isAdvancing || !squad || squad.length === 0) return;
 
     setIsAdvancing(true);
 
     try {
-      // 📐 REGRA DE NEGÓCIO TÁTICA:
-      // Criamos uma lista de promessas de atualização. Cada jogador ganha o seu cálculo.
-      const updatePromises = squad.map((player) => {
-        const isTitular = titularIds.includes(player.id);
+      const responses = await Promise.all(
+        squad.map(async (player) => {
+          const isTitular = titularIds.includes(player.id);
+          const mudanca = isTitular ? -12 : 15;
+          const novaForma = Math.max(
+            0,
+            Math.min(100, player.forma_fisica + mudanca),
+          );
 
-        // Titular perde 12% de condição física. Reserva recupera 15% (até ao limite de 100%).
-        const mudanca = isTitular ? -12 : 15;
-        const novaForma = Math.max(
-          0,
-          Math.min(100, player.forma_fisica + mudanca),
+          const { error } = await supabase
+            .from("jogadores")
+            .update({ forma_fisica: novaForma })
+            .eq("id", player.id);
+
+          return { nome: player.nome, error };
+        }),
+      );
+
+      const jogadoresComErro = responses.filter((r) => r.error !== null);
+
+      if (jogadoresComErro.length > 0) {
+        console.error(
+          "🚨 Erro Crítico do Supabase detectado:",
+          jogadoresComErro,
         );
+        alert(
+          "O banco recusou a atualização. Verifique o console do navegador (F12).",
+        );
+        setIsAdvancing(false);
+        return;
+      }
 
-        // Prepara a query de update para este ID específico
-        return supabase
-          .from("jogadores")
-          .update({ forma_fisica: novaForma })
-          .eq("id", player.id);
-      });
+      // 💡 CÁLCULO DO NOVO SAVE LOCAL:
+      // Calculamos a próxima semana e guardamos no localStorage ANTES do recarregamento
+      const nextWeek = currentWeek + 1;
+      localStorage.setItem("prancheta_current_week", String(nextWeek));
 
-      // 🔥 Disparamos todas as atualizações em paralelo no Supabase
-      await Promise.all(updatePromises);
-
-      // Se tudo correr bem, avançamos a semana no painel do treinador
-      setCurrentWeek((prev) => prev + 1);
-
-      // 🚀 Truque Tático para o Alpha Build:
-      // Como os nossos hooks customizados leram o banco no início, forçamos um reload rápido
-      // da janela para a tabela re-renderizar os novos valores atualizados de forma física.
+      // Dispara o recarregamento para trazer as staminas novas do banco
       window.location.reload();
     } catch (error) {
-      console.error("Erro crítico ao processar a rodada tática:", error);
+      console.error("Erro no fluxo do JavaScript:", error);
     } finally {
       setIsAdvancing(false);
     }
@@ -144,7 +154,6 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen w-full bg-zinc-950 p-6 text-zinc-50 space-y-6 relative">
-      {/* OVERLAY DE CARREGAMENTO */}
       {isAdvancing && (
         <div className="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center transition-all">
           <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 max-w-sm text-center space-y-4 shadow-2xl">
@@ -161,7 +170,6 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* HEADER */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-800 pb-6 gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight flex items-center gap-2">
@@ -188,7 +196,6 @@ export default function HomePage() {
               SÉRIE {clubDetails?.divisao || "N/A"}
             </Badge>
 
-            {/* 💡 Correção do Linter: Removemos as aspas soltas do texto do botão */}
             <Button
               onClick={handleAdvanceWeek}
               disabled={isAdvancing}
@@ -200,7 +207,6 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* DASHBOARDS METRICAS */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50">
           <CardHeader className="pb-2">
@@ -255,7 +261,6 @@ export default function HomePage() {
         </Card>
       </section>
 
-      {/* SEÇÃO PRINCIPAL DE ESCALAÇÃO */}
       <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight">
