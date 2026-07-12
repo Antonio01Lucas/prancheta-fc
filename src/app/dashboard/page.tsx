@@ -34,7 +34,6 @@ import {
 } from "lucide-react";
 import { supabase } from "@/services/supabaseClient";
 
-// Interface interna simples para tipar o nosso placar estético
 interface MatchResult {
   homeTeam: string;
   awayTeam: string;
@@ -54,18 +53,12 @@ export default function HomePage() {
   const [isAdvancing, setIsAdvancing] = useState<boolean>(false);
   const [currentWeek, setCurrentWeek] = useState<number>(1);
   const [titularIds, setTitularIds] = useState<number[]>([]);
-
-  // 💡 ESTADO DO PLACAR: Guarda o JSON do último jogo processado
   const [lastMatch, setLastMatch] = useState<MatchResult | null>(null);
 
-  /**
-   * Ciclo de Vida: Carrega o save e o último placar guardado no navegador
-   */
   useEffect(() => {
     const storedClubId = localStorage.getItem("prancheta_club_id");
     const storedManagerName = localStorage.getItem("prancheta_manager_name");
     const storedWeek = localStorage.getItem("prancheta_current_week") || "1";
-    // 💡 Tenta ler o último jogo salvo
     const storedMatch = localStorage.getItem("prancheta_last_match");
 
     if (!storedClubId || !storedManagerName) {
@@ -108,7 +101,7 @@ export default function HomePage() {
   };
 
   /**
-   * ⏳ MOTOR DO TEMPO REAL (Com Geração Estética de Placar)
+   * ⏳ MOTOR DO TEMPO REAL (Com Match Engine Baseado em Atributos)
    */
   const handleAdvanceWeek = async () => {
     if (isAdvancing || !squad || squad.length === 0 || !clubDetails) return;
@@ -116,7 +109,7 @@ export default function HomePage() {
     setIsAdvancing(true);
 
     try {
-      // 1. Atualiza a estamina dos jogadores no banco de dados
+      // 1. Atualiza a estamina/forma física dos jogadores no Supabase
       const responses = await Promise.all(
         squad.map(async (player) => {
           const isTitular = titularIds.includes(player.id);
@@ -143,38 +136,112 @@ export default function HomePage() {
         return;
       }
 
-      // 💡 2. SIMULADOR ESTÉTICO DE PLACAR (Para validar o layout do card)
-      // Escolhe um titular aleatório para ser o herói que marcou o golo
-      const nomesTitulares = squad
-        .filter((p) => titularIds.includes(p.id))
-        .map((p) => p.nome);
-      const heroiDoJogo =
-        nomesTitulares.length > 0
-          ? nomesTitulares[Math.floor(Math.random() * nomesTitulares.length)]
-          : "Atacante";
+      // 💡 2. MATCH ENGINE CALCULADO POR ATRIBUTOS
+      const starters = squad.filter((p) => titularIds.includes(p.id));
 
-      const placarSimulado: MatchResult = {
-        homeTeam: clubDetails.nome,
-        awayTeam: "Sporting Alpha V0",
-        homeScore: Math.floor(Math.random() * 4), // Gera de 0 a 3 golos
-        awayScore: Math.floor(Math.random() * 3),
-        scorers: [`${heroiDoJogo} (34')`, "Adversário (71')"],
-        possession: Math.floor(Math.random() * (65 - 45 + 1)) + 45, // Posse entre 45% e 65%
-        shots: Math.floor(Math.random() * 8) + 6,
-        fouls: Math.floor(Math.random() * 6) + 8,
-      };
+      // SE O TREINADOR NÃO ESCALAR NINGUÉM: Derrota automática por W.O.
+      if (starters.length === 0) {
+        const placarWO: MatchResult = {
+          homeTeam: clubDetails.nome,
+          awayTeam: "Sporting Alpha V0",
+          homeScore: 0,
+          awayScore: 3,
+          scorers: ["Adversário (15')", "Adversário (44')", "Adversário (80')"],
+          possession: 0,
+          shots: 0,
+          fouls: 5,
+        };
+        localStorage.setItem("prancheta_last_match", JSON.stringify(placarWO));
+        localStorage.setItem("prancheta_current_week", String(currentWeek + 1));
+        window.location.reload();
+        return;
+      }
 
-      // Salva o resultado no localStorage para sobreviver ao F5
-      localStorage.setItem(
-        "prancheta_last_match",
-        JSON.stringify(placarSimulado),
+      // Tiramos as médias de Finalização e Desarme do grupo que entrou em campo
+      const avgFinalizacao =
+        starters.reduce((sum, p) => sum + p.finalizacao, 0) / starters.length;
+      const avgDesarme =
+        starters.reduce((sum, p) => sum + p.desarme, 0) / starters.length;
+
+      // Atributos base equilibrados do Adversário da Rodada (Sporting Alpha V0)
+      const oppAttack = 55;
+      const oppDefense = 52;
+
+      // Vantagem matemática baseada nos treinos/escalação
+      const userAttackEdge = (avgFinalizacao - oppDefense) / 12;
+      const oppAttackEdge = (oppAttack - avgDesarme) / 12;
+
+      // Sorteio de golos ponderado: Força do elenco + Fator de imprevisto do futebol (Math.random)
+      const homeScore = Math.max(
+        0,
+        Math.floor(Math.random() * 3 + userAttackEdge),
+      );
+      const awayScore = Math.max(
+        0,
+        Math.floor(Math.random() * 3 + oppAttackEdge),
       );
 
-      // Avança a variável do calendário
-      const nextWeek = currentWeek + 1;
-      localStorage.setItem("prancheta_current_week", String(nextWeek));
+      const scorers: string[] = [];
 
-      // Executa a recarga limpa para puxar as staminas atualizadas
+      // Algoritmo de Goleadores: Ordena titulares pela maior finalização
+      const artilheirosEmCampo = [...starters].sort(
+        (a, b) => b.finalizacao - a.finalizacao,
+      );
+
+      // Distribui os golos do teu time dando prioridade aos teus melhores finalizadores
+      for (let i = 0; i < homeScore; i++) {
+        // Escolhe um entre os 3 melhores finalizadores em campo para dar realismo tático
+        const poolIndex = Math.floor(
+          Math.random() * Math.min(3, artilheirosEmCampo.length),
+        );
+        const autorGolo = artilheirosEmCampo[poolIndex]?.nome || "Atacante";
+        const minuto = Math.floor(Math.random() * 90) + 1;
+        scorers.push(`${autorGolo} (${minuto}')`);
+      }
+
+      // Distribui os golos do adversário
+      for (let i = 0; i < awayScore; i++) {
+        const minuto = Math.floor(Math.random() * 90) + 1;
+        scorers.push(`Adversário (${minuto}')`);
+      }
+
+      // Ordena cronologicamente os eventos de golo
+      scorers.sort((a, b) => {
+        const minA = parseInt(a.match(/\((\d+)'\)/)?.[1] || "0");
+        const minB = parseInt(b.match(/\((\d+)'\)/)?.[1] || "0");
+        return minA - minB;
+      });
+
+      // Estatísticas secundárias indexadas à performance
+      const basePossession = 50 + (avgFinalizacao - oppDefense);
+      const possession = Math.max(
+        25,
+        Math.min(75, Math.floor(basePossession + (Math.random() * 10 - 5))),
+      );
+      const shots = Math.max(
+        1,
+        Math.floor(avgFinalizacao / 6 + Math.random() * 4),
+      );
+      const fouls = Math.floor(Math.random() * 9) + 6;
+
+      const resultadoFinal: MatchResult = {
+        homeTeam: clubDetails.nome,
+        awayTeam: "Sporting Alpha V0",
+        homeScore,
+        awayScore,
+        scorers,
+        possession,
+        shots,
+        fouls,
+      };
+
+      // Salva o relatório tático completo no save local
+      localStorage.setItem(
+        "prancheta_last_match",
+        JSON.stringify(resultadoFinal),
+      );
+      localStorage.setItem("prancheta_current_week", String(currentWeek + 1));
+
       window.location.reload();
     } catch (error) {
       console.error("Erro no fluxo do JavaScript:", error);
@@ -313,7 +380,7 @@ export default function HomePage() {
         </Card>
       </section>
 
-      {/* 💡 NOVO COMPONENTE VISUAL: CARD ELEGANTE DO ÚLTIMO JOGO */}
+      {/* CARD DO ÚLTIMO JOGO */}
       {lastMatch && (
         <Card className="bg-zinc-900 border-zinc-800 text-zinc-50 overflow-hidden shadow-xl shadow-black/30">
           <div className="bg-zinc-800/40 border-b border-zinc-800 px-6 py-3 flex justify-between items-center">
@@ -329,7 +396,6 @@ export default function HomePage() {
             </Badge>
           </div>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-            {/* Bloco Central do Placar (Times e Gols) */}
             <div className="md:col-span-2 space-y-4 border-r border-zinc-800/60 pr-0 md:pr-6">
               <div className="flex justify-between items-center bg-zinc-950/40 p-4 rounded-xl border border-zinc-800/40">
                 <div className="flex items-center gap-3">
@@ -359,26 +425,29 @@ export default function HomePage() {
                 </span>
               </div>
 
-              {/* Lista Dinâmica de Marcadores de Golo */}
               <div className="text-[11px] text-zinc-400 font-medium flex flex-wrap gap-x-4 gap-y-1 bg-zinc-950/20 p-2 rounded-lg border border-zinc-800/20">
                 <span className="text-zinc-500 font-bold uppercase tracking-wider font-mono">
                   Golos:
                 </span>
-                {lastMatch.scorers.map((scorer, idx) => (
-                  <span key={idx} className="flex items-center gap-1">
-                    ⚽ {scorer}
+                {lastMatch.scorers.length === 0 ? (
+                  <span className="text-zinc-500 italic">
+                    Sem golos marcados nesta partida.
                   </span>
-                ))}
+                ) : (
+                  lastMatch.scorers.map((scorer, idx) => (
+                    <span key={idx} className="flex items-center gap-1">
+                      ⚽ {scorer}
+                    </span>
+                  ))
+                )}
               </div>
             </div>
 
-            {/* Bloco Lateral de Estatísticas de Jogo */}
             <div className="space-y-3.5">
               <div className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2 flex items-center gap-1">
                 <Target className="h-3.5 w-3.5" /> Estatísticas Técnicas
               </div>
 
-              {/* Barra de Posse de Bola */}
               <div className="space-y-1">
                 <div className="flex justify-between text-xs font-mono font-semibold text-zinc-400">
                   <span>Posse de Bola</span>
@@ -394,7 +463,6 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Finalizações */}
               <div className="flex justify-between items-center border-b border-zinc-800/60 pb-1.5 text-xs">
                 <span className="text-zinc-400 font-medium">
                   Finalizações Totais
@@ -404,7 +472,6 @@ export default function HomePage() {
                 </span>
               </div>
 
-              {/* Faltas Cometidas */}
               <div className="flex justify-between items-center text-xs">
                 <span className="text-zinc-400 font-medium">
                   Faltas Cometidas
@@ -418,7 +485,7 @@ export default function HomePage() {
         </Card>
       )}
 
-      {/* SEÇÃO PRINCIPAL DE ESCALAÇÃO */}
+      {/* PAINEL DE ESCALAÇÃO */}
       <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight">
