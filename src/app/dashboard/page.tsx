@@ -43,6 +43,7 @@ interface MatchResult {
   possession: number;
   shots: number;
   fouls: number;
+  revenue: number;
 }
 
 export default function HomePage() {
@@ -100,11 +101,9 @@ export default function HomePage() {
     });
   };
 
-  /**
-   * ⏳ MOTOR DO TEMPO REAL (Com Match Engine Baseado em Atributos)
-   */
   const handleAdvanceWeek = async () => {
-    if (isAdvancing || !squad || squad.length === 0 || !clubDetails) return;
+    if (isAdvancing || !squad || squad.length === 0 || !clubDetails || !clubId)
+      return;
 
     setIsAdvancing(true);
 
@@ -130,48 +129,32 @@ export default function HomePage() {
 
       const jogadoresComErro = responses.filter((r) => r.error !== null);
       if (jogadoresComErro.length > 0) {
-        console.error("🚨 Erro Crítico do Supabase:", jogadoresComErro);
-        alert("O banco recusou a atualização.");
+        console.error("🚨 Erro Crítico no Elenco:", jogadoresComErro);
+        alert("O banco recusou a atualização dos atletas.");
         setIsAdvancing(false);
         return;
       }
 
-      // 💡 2. MATCH ENGINE CALCULADO POR ATRIBUTOS
+      // 2. Executa o Match Engine (Cálculo de Placar)
       const starters = squad.filter((p) => titularIds.includes(p.id));
 
-      // SE O TREINADOR NÃO ESCALAR NINGUÉM: Derrota automática por W.O.
       if (starters.length === 0) {
-        const placarWO: MatchResult = {
-          homeTeam: clubDetails.nome,
-          awayTeam: "Sporting Alpha V0",
-          homeScore: 0,
-          awayScore: 3,
-          scorers: ["Adversário (15')", "Adversário (44')", "Adversário (80')"],
-          possession: 0,
-          shots: 0,
-          fouls: 5,
-        };
-        localStorage.setItem("prancheta_last_match", JSON.stringify(placarWO));
-        localStorage.setItem("prancheta_current_week", String(currentWeek + 1));
-        window.location.reload();
+        setIsAdvancing(false);
+        alert("Escale pelo menos um jogador para disputar a partida!");
         return;
       }
 
-      // Tiramos as médias de Finalização e Desarme do grupo que entrou em campo
       const avgFinalizacao =
         starters.reduce((sum, p) => sum + p.finalizacao, 0) / starters.length;
       const avgDesarme =
         starters.reduce((sum, p) => sum + p.desarme, 0) / starters.length;
 
-      // Atributos base equilibrados do Adversário da Rodada (Sporting Alpha V0)
       const oppAttack = 55;
       const oppDefense = 52;
 
-      // Vantagem matemática baseada nos treinos/escalação
       const userAttackEdge = (avgFinalizacao - oppDefense) / 12;
       const oppAttackEdge = (oppAttack - avgDesarme) / 12;
 
-      // Sorteio de golos ponderado: Força do elenco + Fator de imprevisto do futebol (Math.random)
       const homeScore = Math.max(
         0,
         Math.floor(Math.random() * 3 + userAttackEdge),
@@ -182,15 +165,11 @@ export default function HomePage() {
       );
 
       const scorers: string[] = [];
-
-      // Algoritmo de Goleadores: Ordena titulares pela maior finalização
       const artilheirosEmCampo = [...starters].sort(
         (a, b) => b.finalizacao - a.finalizacao,
       );
 
-      // Distribui os golos do teu time dando prioridade aos teus melhores finalizadores
       for (let i = 0; i < homeScore; i++) {
-        // Escolhe um entre os 3 melhores finalizadores em campo para dar realismo tático
         const poolIndex = Math.floor(
           Math.random() * Math.min(3, artilheirosEmCampo.length),
         );
@@ -199,20 +178,17 @@ export default function HomePage() {
         scorers.push(`${autorGolo} (${minuto}')`);
       }
 
-      // Distribui os golos do adversário
       for (let i = 0; i < awayScore; i++) {
         const minuto = Math.floor(Math.random() * 90) + 1;
         scorers.push(`Adversário (${minuto}')`);
       }
 
-      // Ordena cronologicamente os eventos de golo
       scorers.sort((a, b) => {
         const minA = parseInt(a.match(/\((\d+)'\)/)?.[1] || "0");
         const minB = parseInt(b.match(/\((\d+)'\)/)?.[1] || "0");
         return minA - minB;
       });
 
-      // Estatísticas secundárias indexadas à performance
       const basePossession = 50 + (avgFinalizacao - oppDefense);
       const possession = Math.max(
         25,
@@ -224,6 +200,29 @@ export default function HomePage() {
       );
       const fouls = Math.floor(Math.random() * 9) + 6;
 
+      // 3. Sistema Financeiro
+      let receitaBilheteria = 100000;
+      if (homeScore > awayScore) {
+        receitaBilheteria = 500000;
+      } else if (homeScore === awayScore) {
+        receitaBilheteria = 200000;
+      }
+
+      const orcamentoAtual = clubDetails.orcamento_transferencia ?? 0;
+      const novoOrcamento = orcamentoAtual + receitaBilheteria;
+
+      const { error: financeError } = await supabase
+        .from("clubes")
+        .update({ orcamento_transferencia: novoOrcamento })
+        .eq("id", clubId);
+
+      if (financeError) {
+        console.error("🚨 Erro Crítico nas Finanças do Clube:", financeError);
+        alert("O banco recusou a atualização financeira. Verifique o console.");
+        setIsAdvancing(false);
+        return;
+      }
+
       const resultadoFinal: MatchResult = {
         homeTeam: clubDetails.nome,
         awayTeam: "Sporting Alpha V0",
@@ -233,9 +232,9 @@ export default function HomePage() {
         possession,
         shots,
         fouls,
+        revenue: receitaBilheteria,
       };
 
-      // Salva o relatório tático completo no save local
       localStorage.setItem(
         "prancheta_last_match",
         JSON.stringify(resultadoFinal),
@@ -280,7 +279,7 @@ export default function HomePage() {
                 Processando Calendário
               </h3>
               <p className="text-xs text-zinc-400">
-                Simulando os 90 minutos de jogo e calculando táticas...
+                Contabilizando bilheteria e atualizando os cofres do clube...
               </p>
             </div>
           </div>
@@ -388,11 +387,12 @@ export default function HomePage() {
               <Trophy className="h-3.5 w-3.5 text-amber-500" /> Relatório da
               Rodada Anterior
             </div>
+            {/* 💡 Vacina Aplicada: Adicionado Fallback (?? 0) para evitar quebras em saves antigos */}
             <Badge
               variant="outline"
-              className="text-[10px] font-mono border-zinc-700 bg-zinc-900 text-zinc-400"
+              className="text-[10px] font-mono bg-zinc-900 text-emerald-400 border-emerald-500/20"
             >
-              CONCLUÍDO
+              💰 Receita: +€ {(lastMatch.revenue ?? 0).toLocaleString("pt-PT")}
             </Badge>
           </div>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
