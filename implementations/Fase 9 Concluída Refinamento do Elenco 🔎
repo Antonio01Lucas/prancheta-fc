@@ -1,0 +1,32 @@
+# Fase 9 Concluída: Refinamento do Elenco 🔎
+
+Agora você tem controle total sobre como visualizar o plantel de 22 jogadores do Prancheta F.C.
+
+## O que foi construído?
+
+1. **Filtros por Posição (Página de Elenco)**
+   - Criamos botões em formato de *Pills* acima da tabela do plantel com as opções: **Todos, Goleiros, Defensores, Meias, Atacantes**.
+   - Eles são interativos e agrupam as posições automaticamente. Por exemplo, clicar em "Defensores" vai filtrar e mostrar apenas os Laterais Direitos (LD), Laterais Esquerdos (LE) e Zagueiros/Centrais (DC).
+
+2. **Ordenação Inteligente (Tabela de Jogadores)**
+   - O componente `RosterTable` foi reescrito para suportar estado interno de ordenação (`sortField` e `sortDirection`).
+   - Todos os cabeçalhos das colunas (Posição, Nome, Idade, Forma Física e Salário) agora são **clicáveis**.
+   - Ícones de setas (`Lucide React`) foram adicionados ao lado do nome da coluna para indicar se a lista está em ordem Crescente (Seta pra cima) ou Decrescente (Seta pra baixo).
+
+> [!TIP]
+> A ordenação por "FF" (Forma Física) é a mais importante taticamente. Clique no cabeçalho **FF** para ver rapidamente quem está precisando descansar e quem está 100% pronto para o jogo!
+
+---
+
+## Próximos Passos Sugeridos
+
+Agora a interface de controle tático e análise do elenco está muito sólida! Para onde seguimos?
+
+1. 🧬 **Engine Biológica (Tempo Dinâmico e Lesões):** Criar um sistema no Painel Principal (Dashboard) para "Avançar o Tempo" (ex: passar 1 semana). Ao avançar o tempo:
+   - A Forma Física dos jogadores se recupera (quem estava cansado melhora).
+   - O tempo de lesão dos jogadores machucados diminui (ex: "Semanas Lesado" cai de 3 para 2).
+   - O orçamento salarial é deduzido semanalmente do saldo do clube.
+
+2. 📊 **Estatísticas e "Overall":** Criar uma fórmula visual que resuma todos aqueles atributos técnicos complexos (Finalização, Desarme, Passe) em uma única "Nota Geral (Overall)" ou gráfico radar (aranha) para cada jogador, facilitando a decisão de quem escalar.
+
+Faça seus testes no navegador (na aba "Plantel") e me avise como ficou, ou escolha qual a nossa próxima funcionalidade!

@@ -27,6 +27,43 @@ export const jogadorService = {
       throw new Error("Falha ao buscar o elenco do clube no banco de dados.");
     }
 
-    return data as Jogador[];
+    // Ordenar para garantir que titulares venham primeiro (opcional, mas ajuda na UI)
+    const sortedData = (data as Jogador[]).sort((a, b) => {
+      if (a.is_titular === b.is_titular) return 0;
+      return a.is_titular ? -1 : 1;
+    });
+
+    return sortedData;
+  },
+
+  /**
+   * Atualiza o status de escalação (titular/reserva) dos jogadores no banco de dados.
+   */
+  async salvarEscalacao(titularesIds: number[], reservasIds: number[]): Promise<void> {
+    // 1. Definir os titulares
+    if (titularesIds.length > 0) {
+      const { error: errorTitulares } = await supabase
+        .from("jogadores")
+        .update({ is_titular: true })
+        .in("id", titularesIds);
+
+      if (errorTitulares) {
+        console.error("Erro ao salvar titulares:", errorTitulares.message);
+        throw new Error("Falha ao atualizar os titulares no banco de dados.");
+      }
+    }
+
+    // 2. Definir os reservas
+    if (reservasIds.length > 0) {
+      const { error: errorReservas } = await supabase
+        .from("jogadores")
+        .update({ is_titular: false })
+        .in("id", reservasIds);
+
+      if (errorReservas) {
+        console.error("Erro ao salvar reservas:", errorReservas.message);
+        throw new Error("Falha ao atualizar os reservas no banco de dados.");
+      }
+    }
   }
 };

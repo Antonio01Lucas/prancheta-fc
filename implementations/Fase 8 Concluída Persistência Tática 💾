@@ -1,0 +1,35 @@
+# Fase 8 Concluída: Persistência Tática 💾
+
+Excelente! Agora o Prancheta F.C. salva todas as suas alterações táticas, tornando o processo de decisão muito mais definitivo.
+
+## O que foi construído?
+
+1. **Expansão do Banco de Dados**
+   - Adicionamos o campo `is_titular` na tabela `jogadores` do Supabase para manter o controle absoluto de quem está no campo de jogo e quem fica no banco de reservas.
+   
+2. **Atualização do Elenco (Seed de Dados)**
+   - Criamos 17 novos jogadores, compondo um elenco total de 22 atletas. Agora a equipe possui exatamente 11 titulares iniciais e 11 opções de substituição.
+
+3. **Novo Motor de Salvamento no Backend (`src/services/jogadorService.ts`)**
+   - Foi criado o método `salvarEscalacao`, responsável por fazer múltiplas atualizações em lote no Supabase. Quando você salva, o sistema re-grava eficientemente a *flag* de titularidade de todo o grupo alterado.
+
+4. **Painel Interativo de Tática (`src/app/(app)/tatica/page.tsx`)**
+   - Inclusão do botão flutuante inteligente de **"Salvar"**.
+   - O botão fica inativo se a tática não sofreu mudanças.
+   - Assim que um "swap" (arrastar e soltar) acontece, o botão alerta o usuário que existem mudanças não salvas.
+   - Todo o estado inicial agora é derivado puramente do banco de dados (ignorando a velha regra de "os 11 primeiros da lista são os titulares").
+
+> [!TIP]
+> Com a persistência pronta, seu time base já é carregado corretamente todas as vezes que o sistema iniciar. Essa escalação salva será a mesma que entraremos no campo virtual quando a simulação das partidas (Match Engine) for criada!
+
+---
+
+## Próximos Desafios!
+
+Agora que a parte tática tem persistência, para onde vamos? Aqui vão duas ideias fortes:
+
+1. 🔍 **Refinamento do Elenco (Filtros e Visualização):** Como o elenco agora tem 22 atletas, visualizar a página "Plantel" pode ficar bagunçado. Podemos adicionar Filtros por Posição (Goleiros, Defensores, Meias, Atacantes) e clique nos títulos da tabela para ordenar (ex: listar pelo maior salário, melhor forma física ou melhor "Overall").
+   
+2. 🧬 **Engine Biológica (Tempo Dinâmico):** Criar a mecânica de fazer os dias passarem no jogo ("Avançar Dia") e calcular o impacto disso na barra de energia (Forma Física) dos atletas, além de curar jogadores lesionados (como o Matador Careca).
+
+**Qual dos dois caminhos você prefere seguir a seguir?**

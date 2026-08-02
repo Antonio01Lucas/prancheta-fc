@@ -79,6 +79,9 @@ export interface Jogador {
   semanas_lesado: number; // Tempo restante no estaleiro
   tipo_impacto_clinico: "afastamento" | "sacrificio" | null;
 
+  // ♟️ Tática
+  is_titular: boolean; // Define se o jogador está entre os 11 titulares
+
   created_at?: string;
 }
 

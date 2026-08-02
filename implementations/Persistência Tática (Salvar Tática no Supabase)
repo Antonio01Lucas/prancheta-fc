@@ -1,0 +1,49 @@
+# Persistência Tática (Salvar Tática no Supabase)
+
+Vamos implementar a persistência para que a escalação que você define na prancheta não seja perdida ao recarregar a página.
+
+## Open Questions
+- Nenhum, o caminho é bem claro baseado na arquitetura atual.
+
+## Proposed Changes
+
+---
+
+### Banco de Dados (Supabase)
+
+Precisamos saber quem é titular e quem não é diretamente no banco de dados.
+
+#### [NEW] sql/05_add_is_titular.sql
+- Script SQL para rodar no Supabase.
+- Adiciona a coluna `is_titular BOOLEAN NOT NULL DEFAULT false` na tabela `jogadores`.
+- Faz um `UPDATE` inicial para definir automaticamente 11 jogadores como titulares para cada clube, garantindo que o banco de dados já comece em um estado válido.
+
+---
+
+### Tipos e Serviços
+
+#### [MODIFY] src/types/game.ts
+- Adicionar o campo `is_titular: boolean;` na interface `Jogador`.
+
+#### [MODIFY] src/services/jogadorService.ts
+- Adicionar a função `salvarEscalacao(titularesIds: number[], reservasIds: number[])` que fará as requisições (RPC ou chamadas múltiplas) para o Supabase para inverter o `is_titular` dos jogadores alterados ou de todo o elenco.
+
+---
+
+### Interface Gráfica (UI)
+
+#### [MODIFY] src/app/(app)/tatica/page.tsx
+- Modificar a inicialização para usar o campo `is_titular` do banco, em vez de apenas pegar os 11 primeiros jogadores da lista.
+- Adicionar um botão **"Salvar Tática"** (provavelmente perto do título da prancheta).
+- Quando o usuário arrastar e soltar (alterar a escalação), o botão "Salvar" ficará ativo (indicando que há mudanças não salvas).
+- Ao clicar no botão, disparar a função de salvar no serviço, exibir um estado de *Loading* e um aviso de sucesso.
+
+## Verification Plan
+
+### Teste Manual
+1. Abrir o projeto localmente.
+2. Acessar a Prancheta Tática (`/tatica`).
+3. Arrastar um reserva para o campo (efetuar a troca).
+4. Clicar em "Salvar Tática".
+5. Recarregar a página no navegador.
+6. **Resultado Esperado:** A formação deve carregar exatamente como foi salva, mantendo o jogador substituto no campo.
