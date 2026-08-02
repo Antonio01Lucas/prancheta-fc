@@ -1,0 +1,31 @@
+# Fase 7 Concluída: O Sistema Drag-and-Drop 🕹️
+
+A interatividade chegou ao Prancheta F.C.! Você agora não é apenas um observador, mas um verdadeiro treinador mexendo as peças no tabuleiro.
+
+## O que foi construído?
+
+1. **Instalação do Motor (`@dnd-kit`)**
+   A biblioteca moderna `@dnd-kit` foi instalada para gerenciar a mecânica de arrastar e soltar (Drag and Drop) de forma leve e performática.
+
+2. **O "Alvo" (`src/components/tatica/PlayerNode.tsx`)**
+   Os jogadores que estão em campo (titulares) foram transformados em **Droppables** (Alvos). Se você arrastar algo por cima deles, eles vão reagir visualmente, crescendo de tamanho e brilhando com uma borda roxa, indicando que a substituição pode ser feita ali.
+
+3. **O "Arrastável" (`src/components/tatica/DraggableReserve.tsx`)**
+   Os jogadores que estão no banco de reservas agora são **Draggables** (Arrastáveis). Você pode clicar e segurá-los para arrastá-los livremente pela tela.
+
+4. **A Lógica da Substituição (`src/app/tatica/page.tsx`)**
+   Ao soltar um reserva em cima de um titular no campo verde, a mágica acontece instantaneamente (Sistema de *Swap*): o titular sai para o banco e o reserva entra na posição exata dele no campo. 
+
+## Como Testar
+Vá até o navegador na tela da Prancheta Tática (`/tatica`).
+1. Vá no banco de reservas à direita.
+2. Clique, segure e arraste um jogador.
+3. Leve-o até um jogador no campo.
+4. Quando o jogador no campo brilhar e crescer, solte o clique.
+5. Veja a troca acontecer!
+
+## Próximos Passos
+Temos um ótimo visual e mecânicas fluídas. Sugestões de próximos focos:
+1. **Engine Biológica:** Fazer com que o botão "Avançar Dia" afete a Forma Física (curando quem está no DM ou abaixando a saúde se houve jogo).
+2. **Refinamento do Elenco:** Filtrar jogadores por posição na tabela.
+3. **Persistência Tática:** Um botão de "Salvar Tática" para gravar as suas alterações de titulares e reservas no Supabase.

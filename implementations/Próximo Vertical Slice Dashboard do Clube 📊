@@ -1,0 +1,37 @@
+# Próximo Vertical Slice: Dashboard do Clube 📊
+
+Boa escolha! O Dashboard é a "tela inicial" de qualquer bom *Manager*. É aqui que o jogador terá a visão macroscópica de como o clube está (financeiramente, estruturalmente e em reputação).
+
+## User Review Required
+
+> [!IMPORTANT]
+> Na tabela `clubes`, temos dados riquíssimos: Orçamento, Folha Salarial, Nível de CT (Centro de Treinamento), DM e Reputação. Para a interface gráfica desta primeira versão, eu proponho usarmos **Cartões (Cards)** divididos em 3 categorias: 
+> 1. Finanças (Onde mostraremos uma barra de progresso da folha salarial em relação ao máximo).
+> 2. Infraestrutura (CT e DM).
+> 3. Status Geral (Reputação e se o clube está em crise/recuperação judicial).
+> 
+> Você concorda com essa divisão visual em Cartões?
+
+## Open Questions
+
+- Como queremos que o cabeçalho fique? Seria legal aplicarmos a `cor_primaria` do Clube como um detalhe visual ou uma borda superior na tela do Dashboard para dar mais "identidade" ao time selecionado?
+
+## Proposed Changes
+
+Como fizemos no Elenco, vamos respeitar a Regra de Ouro (Isolamento Absoluto):
+
+### 1. Camada de Dados (Serviço e Cache)
+- [NEW] [clubeService.ts](file:///c:/Dev/Web/prancheta-fc/src/services/clubeService.ts): Criaremos a função `getClube()` que fará uma query ao Supabase para buscar a primeira linha da tabela `clubes` (já que, no momento, o jogador controla o único clube que populamos via script).
+- [NEW] [useClube.ts](file:///c:/Dev/Web/prancheta-fc/src/hooks/useClube.ts): Um hook do React Query que gerenciará o estado (loading/error) e fará cache dos dados do clube.
+
+### 2. Camada de UI (O Dashboard)
+- [MODIFY] [page.tsx](file:///c:/Dev/Web/prancheta-fc/src/app/dashboard/page.tsx): 
+  - Vamos remover o placeholder.
+  - O componente consumirá `useClube()`.
+  - Criaremos um Grid usando Tailwind CSS (`grid-cols-1 md:grid-cols-3`).
+  - Renderizaremos os Cartões (`Card`, `CardHeader`, `CardContent` do Shadcn) com as formatações de moeda para orçamento de transferência.
+
+## Verification Plan
+- Acessar a rota `/dashboard`.
+- Garantir que os dados puxados são os do "Prancheta F.C." inseridos pelo seu script `03_seed_test_data.sql`.
+- Verificar se a formatação de dinheiro (R$ ou €) está correta para os orçamentos.

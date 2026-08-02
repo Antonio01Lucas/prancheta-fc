@@ -1,0 +1,31 @@
+# Vertical Slice: Prancheta Tática ⚽
+
+Como você me deu a honra de escolher, vamos para a parte mais visual e essencial de um Football Manager: **A Prancheta Tática** (a tela onde escalamos os 11 titulares).
+
+## User Review Required
+
+> [!IMPORTANT]
+> Montar um campo com jogadores arrastáveis (`drag-and-drop`) é bastante complexo. Para esta primeira iteração, proponho focarmos na **Visualização e Mapeamento Estático**.
+> Ou seja, criaremos o campo verde, listaremos os jogadores que você já tem no banco e posicionaremos eles no campo baseados nas siglas de suas posições (`GR`, `DC`, `MC`, `PL`, etc).
+> No futuro adicionamos mecânicas de clique/arraste para trocar reservas. Você concorda em começarmos pela fundação visual do campo?
+
+## Open Questions
+
+- Você prefere que a visualização do campo seja **Vertical** (de baixo para cima, onde o seu goleiro fica embaixo e o ataque em cima) ou **Horizontal** (da esquerda para a direita)? *O padrão da maioria dos managers modernos é Vertical.*
+
+## Proposed Changes
+
+### 1. Componentes Visuais (O Campo e os Jogadores)
+- [NEW] `src/components/tatica/Pitch.tsx`: Um componente visual de CSS puro que desenhará as linhas de um campo de futebol usando CSS borders.
+- [NEW] `src/components/tatica/PlayerNode.tsx`: A representação visual de um atleta no campo (uma "bolinha" ou um "card" com a camisa/nome e forma física do jogador).
+
+### 2. Lógica de Posições Absolutas
+- [NEW] `src/lib/tacticsUtils.ts`: Criaremos um mapeador que pega as posições (`GR`, `DC`, `MC`) e converte em porcentagens X e Y absolutas dentro do campo para que eles se posicionem automaticamente nas suas devidas posições táticas.
+
+### 3. Integração na Tela
+- [MODIFY] `src/app/tatica/page.tsx`: Vamos consumir o nosso hook existente `useJogadores()`, separar quem tem posições-chave para preencher um 4-3-3 ou 4-4-2 base e renderizar o nosso componente `Pitch` passando a lista de titulares.
+
+## Verification Plan
+1. Entraremos na rota `/tatica`.
+2. O sistema baixará os jogadores atuais do Supabase.
+3. Veremos um belo campo de futebol renderizado com 11 jogadores posicionados corretamente sobre a grama, com seus nomes e badges de forma física logo abaixo.

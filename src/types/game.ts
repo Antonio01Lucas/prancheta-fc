@@ -81,3 +81,13 @@ export interface Jogador {
 
   created_at?: string;
 }
+
+/**
+ * ⏳ Estado Global do Jogo (Data e Temporada)
+ */
+export interface GameState {
+  id: number;
+  data_atual: string; // YYYY-MM-DD
+  temporada: number;
+  updated_at?: string;
+}

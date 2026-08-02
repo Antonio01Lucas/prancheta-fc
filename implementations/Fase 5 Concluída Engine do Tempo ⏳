@@ -1,0 +1,31 @@
+# Fase 5 Concluída: Engine do Tempo ⏳
+
+A passagem de tempo foi implementada com sucesso na interface e na lógica! Seu manager agora tem o principal gatilho para simulações biológicas, financeiras e matemáticas.
+
+## O que foi construído?
+
+1. **Banco de Dados (SQL)**
+   Criamos o script `sql/04_create_game_state.sql` para criar e inicializar a tabela `game_state` que guarda a data atual (`2024-07-01`).
+
+2. **Lógica Matemática (`src/engines/timeEngine.ts`)**
+   Respeitando a Regra de Ouro, a lógica de avanço do tempo foi isolada. Por enquanto, ela avança a data em +1 dia, mas será aqui que plugaremos os algoritmos de cura de lesões, envelhecimento, e pagamento de folha salarial.
+
+3. **Reatividade (`src/hooks/useGameState.ts`)**
+   O React Query agora possui uma `mutation` (ação) de Avançar o Tempo. **O grande pulo do gato:** quando o tempo avança, o React Query "invalida" todos os outros caches (Dashboard, Elenco). Isso significa que se um jogador se recuperar de lesão, a tela de Elenco se atualizará sozinha!
+
+4. **Nova Interface (`src/components/Topbar.tsx`)**
+   Criamos uma "Top bar" (Barra Superior) que ficará fixa em cima de todas as telas. Ela mostra a data do jogo e possui o botão global "Avançar Dia".
+
+## Como Testar
+
+> [!WARNING]
+> **Antes de testar na tela**, não esqueça de abrir o painel do seu Supabase, ir no SQL Editor e rodar o script `04_create_game_state.sql` para que a tabela do tempo seja criada!
+
+Depois de rodar o SQL, volte para a aba do navegador:
+**[http://localhost:3000/dashboard](http://localhost:3000/dashboard)**
+
+Você verá a barra superior com a data "1 de julho de 2024". Ao clicar em **"Avançar Dia"**, um *loading* deve aparecer e a data passará para "2 de julho de 2024".
+
+## E agora?
+Se o botão funcionar perfeitamente, podemos focar na tela que mais brilha os olhos:
+**A Prancheta Tática** (Criar um componente com um campo verde para arrastar e montar os 11 titulares). O que acha?

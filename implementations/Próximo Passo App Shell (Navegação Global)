@@ -1,0 +1,35 @@
+# Próximo Passo: App Shell (Navegação Global)
+
+Excelente! Agora que temos a tela de Elenco se comunicando com o banco de dados, precisamos de uma forma de navegar pelo jogo sem perder o contexto. 
+
+A minha proposta para o próximo "Vertical Slice" estrutural é criarmos o **App Shell**, que consiste em um **Menu Lateral (Sidebar)** persistente. Isso vai transformar as telas soltas em uma aplicação coesa (estilo *Sports Manager*).
+
+## User Review Required
+
+> [!IMPORTANT]
+> A implementação envolverá alterar o `layout.tsx` principal. O layout será dividido em duas colunas: uma barra lateral de tamanho fixo na esquerda e o conteúdo dinâmico (onde a página de elenco aparece) na direita. Você concorda com esse design clássico de "Dashboard"?
+
+## Open Questions
+
+- Quer que o Menu Lateral exiba apenas ícones (mais minimalista) ou Ícone + Texto (mais claro para leitura)?
+- A cor de fundo da Sidebar pode ser um tom um pouco mais escuro que o resto da tela (ex: `bg-neutral-950`) para dar sensação de profundidade?
+
+## Proposed Changes
+
+### 1. Componentes (Menu Lateral)
+- [NEW] [Sidebar.tsx](file:///c:/Dev/Web/prancheta-fc/src/components/Sidebar.tsx): Um componente que renderizará os links de navegação para as rotas principais:
+  - 🏠 Dashboard (`/dashboard`)
+  - 👥 Elenco (`/elenco`)
+  - 📋 Táticas (`/tatica`)
+Vamos usar ícones da biblioteca `lucide-react` (que já está no seu `package.json`).
+
+### 2. Rotas e Esqueletos
+- [NEW] [page.tsx](file:///c:/Dev/Web/prancheta-fc/src/app/dashboard/page.tsx): Criar uma página básica (placeholder) para o Dashboard.
+- [NEW] [page.tsx](file:///c:/Dev/Web/prancheta-fc/src/app/tatica/page.tsx): Criar uma página básica (placeholder) para a tela de Táticas.
+
+### 3. Layout Principal
+- [MODIFY] [layout.tsx](file:///c:/Dev/Web/prancheta-fc/src/app/layout.tsx): Injetar o `<Sidebar />` ao lado do `{children}`, aplicando as classes do Tailwind para o layout em grade ou flexível (ex: `flex h-screen`).
+
+## Verification Plan
+- Clicar nos botões do menu lateral deverá transitar entre as telas de forma instantânea (graças ao Next.js App Router).
+- O menu lateral deverá permanecer estático, sem recarregar a página inteira, enquanto o conteúdo central é substituído.

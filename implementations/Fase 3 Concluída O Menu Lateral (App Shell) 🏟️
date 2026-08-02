@@ -1,0 +1,25 @@
+# Fase 3 Concluída: O Menu Lateral (App Shell) 🏟️
+
+Temos um jogo tomando forma! O "esqueleto" do nosso *Sports Manager* foi montado. 
+
+## O que foi construído?
+
+1. **A Base do Aplicativo (`src/app/layout.tsx`)**
+   Reestruturamos o arquivo raiz da aplicação para adotar um layout CSS de tela cheia (`h-screen`, `w-screen`, `flex`). Isso significa que a sua tela nunca mais vai "rolar" (scroll) por inteira, apenas o conteúdo principal rolará.
+
+2. **O Menu Lateral (`src/components/Sidebar.tsx`)**
+   Criamos o nosso painel de navegação fixo do lado esquerdo. Ele é inteligente e detecta qual rota você está acessando para acender a respectiva aba (usamos `usePathname` do Next.js). Optei por utilizar Ícone + Texto e adicionei efeitos *hover* no estilo escuro para dar um aspecto muito mais profissional.
+
+3. **Placeholder das Próximas Fases**
+   - Rota `/dashboard` criada (Hub de Finanças).
+   - Rota `/tatica` criada (A sua Prancheta).
+
+## Como Testar
+Vá até a aba do seu navegador em [http://localhost:3000/dashboard](http://localhost:3000/dashboard) ou [http://localhost:3000/elenco](http://localhost:3000/elenco). 
+Você vai notar que clicar nos botões da barra lateral carrega o conteúdo principal instantaneamente sem que a página inteira pisque ou recarregue — este é o grande poder do Next.js App Router (Single Page Application).
+
+## Próximo Vertical Slice
+Qual tela você gostaria de atacar a fundo agora?
+1. **Prancheta Tática:** Desenhar o campo, arrastar/selecionar os 11 titulares.
+2. **Dashboard do Clube:** Gráficos/dados de finanças, nível do CT e Reputação.
+3. **Refinamento do Elenco:** Adicionar filtros e ordenação na nossa tabela.

@@ -1,0 +1,35 @@
+# Vertical Slice: Engine do Tempo ⏳
+
+Chegamos ao coração de um *Sports Manager*! O tempo é o que move o jogo. Sem a passagem dos dias, jogadores não se curam, salários não são pagos e jogos não acontecem.
+
+## User Review Required
+
+> [!WARNING]
+> Para o tempo funcionar, precisaremos criar uma nova tabela no banco de dados chamada `game_state` (ou `save_game`). Ela guardará a data atual do jogo (Ex: 1 de Julho de 2024). 
+> Vou criar um novo arquivo SQL (`04_create_game_state.sql`) que você precisará rodar no painel do Supabase. Tudo bem?
+
+## Open Questions
+
+> [!TIP]
+> A passagem de tempo nos managers costuma ficar num botão de destaque global. Onde você prefere o botão **"Avançar Dia"**?
+> 1. No menu lateral (`Sidebar`), fixo em algum lugar.
+> 2. No topo de todas as telas (criando uma `Topbar` ou `Header` global), que é o mais comum em jogos modernos.
+
+## Proposed Changes
+
+### 1. Banco de Dados e Serviços
+- [NEW] `sql/04_create_game_state.sql`: Script para criar a tabela que armazena a `data_atual` e o `save_id` do jogo.
+- [NEW] `src/types/game.ts`: Adição da interface `GameState`.
+- [NEW] `src/services/gameService.ts`: Serviço para ler e avançar a data atual no Supabase.
+
+### 2. A Engine Matemática (`src/engines/`)
+- [NEW] `src/engines/timeEngine.ts`: Respeitando sua Regra de Ouro, criaremos a lógica isolada aqui. Quando o dia avançar, essa Engine vai avaliar quais regras rodar (Ex: se virou a semana, recuperar 1 semana de lesão de jogadores no DM).
+
+### 3. Hooks e UI
+- [NEW] `src/hooks/useGameState.ts`: Para manter o frontend sincronizado com a data do jogo de forma reativa.
+- [MODIFY] `src/components/Sidebar.tsx` ou [NEW] `Topbar.tsx`: Adição da exibição da data (`01/07/2024`) e do botão para disparar a função de avançar o tempo, que mostrará um *loading spinner* enquanto as lógicas de backend são processadas.
+
+## Verification Plan
+1. Veremos a Data Atual exibida globalmente na UI.
+2. Clicaremos em "Avançar Dia".
+3. A tela carregará brevemente, a data mudará para o dia seguinte, e todos os componentes (Dashboard, Elenco) serão "invalidados" pelo React Query para atualizar seus dados automaticamente se houverem mudanças biológicas ou financeiras.
