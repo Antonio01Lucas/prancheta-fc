@@ -1,0 +1,31 @@
+# Fase 6 Concluída: A Prancheta Tática ⚽
+
+O coração de todo manager! A tela de Tática agora exibe o seu time num campo virtual de forma inteligente.
+
+## O que foi construído?
+
+1. **Inteligência de Posicionamento (`src/lib/tacticsUtils.ts`)**
+   Criei um "Algoritmo Tático" que lê as posições dos jogadores (`GR`, `DC`, `MC`, `PL`, etc.) e os agrupa em "linhas" (Defesa, Meio, Ataque). Dentro de cada linha, o algoritmo distribui o espaço uniformemente. Por exemplo: se você tiver 2 Laterais e 1 Zagueiro, o zagueiro fica no meio e os laterais nas pontas. Tudo automático!
+
+2. **O Campo Verde (`src/components/tatica/Pitch.tsx`)**
+   Usando puro CSS e Tailwind (sem imagens pesadas), desenhamos um campo de futebol estilizado (com textura de gramado cortado, grande área, meia lua e círculo central).
+
+3. **Os Jogadores (`src/components/tatica/PlayerNode.tsx`)**
+   Cada jogador titular vira um "card redondo" flutuante. 
+   - A borda e o texto de saúde (forma física) mudam de cor (Verde = Saudável, Amarelo = Cansado, Vermelho = Lesionado/Exausto).
+   - O nome é abreviado para caber direitinho na tela.
+   - Há um efeito de *hover* bonitão (o jogador "cresce" quando você passa o mouse).
+
+4. **A Tela Tática (`src/app/tatica/page.tsx`)**
+   - Na lateral esquerda: O campo com os 11 primeiros jogadores do banco (que o auxiliar escalou como titulares).
+   - Na lateral direita: O "Banco de Reservas", listando o restante do elenco numa barra *scrollable*.
+
+## Como Testar
+No seu navegador, acesse (ou clique no menu lateral em):
+**[http://localhost:3000/tatica](http://localhost:3000/tatica)**
+
+## E agora?
+Com as fundações do Dashboard, Elenco e Tática prontas, o core visual está quase fechado! Como quer prosseguir?
+1. **Engine do Tempo (Física/Lesões):** Plugar a matemática no botão de Avançar Dia para recuperar/lesionar a forma física dos jogadores.
+2. **Sistema Tático Drag-and-Drop:** Adicionar biblioteca para permitir arrastar os reservas pro campo para substituir titulares.
+3. **Refinamento do Elenco:** Filtrar jogadores por posição na tabela geral de elenco.

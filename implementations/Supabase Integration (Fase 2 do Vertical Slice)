@@ -1,0 +1,32 @@
+# Supabase Integration (Fase 2 do Vertical Slice)
+
+Excelente decisão! Substituir o Mock pela chamada real ao Supabase vai consolidar a fundação da nossa arquitetura. 
+
+Graças à nossa *Regra de Ouro*, **nenhum componente visual ou página do Next.js precisará ser alterado**. Toda a mudança ocorrerá "por baixo dos panos", dentro da camada `services`.
+
+## User Review Required
+
+> [!WARNING]
+> Como agora consumiremos dados reais do seu projeto Supabase, **é crucial que o banco de dados já possua as tabelas e dados iniciais**. Você já rodou os scripts SQL que estão na pasta `sql/` (01, 02 e 03) lá no painel (SQL Editor) do seu Supabase? Se não, por favor, execute-os antes de prosseguirmos, para que nossa tabela não apareça vazia.
+
+## Open Questions
+
+- Como a configuração de segurança RLS (Row Level Security) nos scripts SQL que vi (`02_create_players.sql`) permite "leitura pública", nós usaremos a `anon key` padrão. Você planeja adicionar autenticação obrigatória (Supabase Auth) neste vertical slice ou podemos seguir com acesso anônimo/público apenas para a visualização inicial do elenco?
+
+## Proposed Changes
+
+### Camada de Infraestrutura
+- [NEW] [supabase.ts](file:///c:/Dev/Web/prancheta-fc/src/lib/supabase.ts): Criação do cliente centralizado do Supabase utilizando as variáveis de ambiente `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` presentes no seu `.env.local`.
+
+### Camada de Serviços
+- [MODIFY] [jogadorService.ts](file:///c:/Dev/Web/prancheta-fc/src/services/jogadorService.ts): 
+  - Vamos remover a constante `MOCK_JOGADORES`.
+  - A função `getJogadoresByClube(clubeId)` passará a fazer a chamada `supabase.from('jogadores').select('*').eq('clube_id', clubeId)`.
+  - Adicionaremos tratamento de erros simples, caso a requisição falhe.
+
+## Verification Plan
+
+### Testes
+- Acessaremos a rota `/elenco`.
+- A tabela deverá mostrar os jogadores provenientes do banco de dados (que foram populados pelo script `03_seed_test_data.sql`).
+- Inspecionaremos a aba de rede (Network) para garantir que a requisição está sendo disparada para a URL do Supabase.

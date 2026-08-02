@@ -1,0 +1,170 @@
+"use client";
+
+import { useClube } from "@/hooks/useClube";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Wallet, ShieldCheck, ActivitySquare, AlertTriangle, Hammer, Stethoscope } from "lucide-react";
+
+export default function DashboardPage() {
+  const { data: clube, isLoading, isError } = useClube();
+
+  if (isLoading) {
+    return (
+      <div className="p-6 flex items-center justify-center h-full">
+        <p className="text-neutral-400 animate-pulse">Carregando dados do clube...</p>
+      </div>
+    );
+  }
+
+  if (isError || !clube) {
+    return (
+      <div className="p-6 flex items-center justify-center h-full">
+        <p className="text-red-400">Erro ao carregar os dados do clube.</p>
+      </div>
+    );
+  }
+
+  // Cálculos de finanças
+  const folhaUsadaPercent = (clube.folha_salarial_atual / clube.folha_salarial_maxima) * 100;
+  const folhaProgressColor = folhaUsadaPercent > 90 ? "bg-red-500" : folhaUsadaPercent > 75 ? "bg-yellow-500" : "bg-emerald-500";
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Dynamic Header */}
+      <div 
+        className="h-32 p-6 flex flex-col justify-end relative overflow-hidden shrink-0 border-b border-neutral-800"
+        style={{ backgroundColor: clube.cor_primaria }}
+      >
+        <div className="absolute inset-0 bg-linear-to-t from-black/80 to-transparent z-0" />
+        <div className="relative z-10">
+          <h1 className="text-4xl font-extrabold tracking-tight text-white drop-shadow-md">
+            {clube.nome}
+          </h1>
+          <p className="text-neutral-200 font-medium drop-shadow-sm">
+            Divisão: {clube.divisao}
+          </p>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="p-6 space-y-6 flex-1 overflow-y-auto">
+        
+        {/* Aviso de Crise Financeira */}
+        {clube.em_recuperacao_judicial && (
+          <div className="bg-red-950/50 border border-red-900 text-red-400 p-4 rounded-md flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5" />
+            <div>
+              <p className="font-bold">O clube encontra-se em Recuperação Judicial!</p>
+              <p className="text-sm opacity-80">Orçamentos congelados e diretoria sob intervenção.</p>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          {/* Card 1: Finanças */}
+          <Card className="bg-neutral-900 border-neutral-800 text-neutral-200 shadow-lg">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-lg font-bold">Finanças</CardTitle>
+              <Wallet className="w-5 h-5 text-emerald-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4 mt-2">
+                <div>
+                  <p className="text-sm text-neutral-400">Orçamento de Transferência</p>
+                  <p className="text-2xl font-semibold text-emerald-400">
+                    € {clube.orcamento_transferencia.toLocaleString("pt-BR")}
+                  </p>
+                </div>
+                <div>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-neutral-400">Folha Salarial</span>
+                    <span className="font-medium">{folhaUsadaPercent.toFixed(1)}%</span>
+                  </div>
+                  <div className="w-full bg-neutral-800 rounded-full h-2">
+                    <div 
+                      className={`h-2 rounded-full ${folhaProgressColor}`} 
+                      style={{ width: `${Math.min(folhaUsadaPercent, 100)}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-neutral-500 mt-1">
+                    € {clube.folha_salarial_atual.toLocaleString("pt-BR")} / € {clube.folha_salarial_maxima.toLocaleString("pt-BR")}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card 2: Infraestrutura */}
+          <Card className="bg-neutral-900 border-neutral-800 text-neutral-200 shadow-lg">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-lg font-bold">Infraestrutura</CardTitle>
+              <ActivitySquare className="w-5 h-5 text-blue-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4 mt-2">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-neutral-950 rounded-md border border-neutral-800">
+                    <Hammer className="w-6 h-6 text-neutral-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-neutral-400">Centro de Treinamento</p>
+                    <p className="font-semibold text-lg">Nível {clube.nivel_ct} / 5</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-neutral-950 rounded-md border border-neutral-800">
+                    <Stethoscope className="w-6 h-6 text-neutral-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-neutral-400">Departamento Médico</p>
+                    <p className="font-semibold text-lg">Nível {clube.nivel_dm} / 5</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card 3: Status / Identidade */}
+          <Card className="bg-neutral-900 border-neutral-800 text-neutral-200 shadow-lg">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-lg font-bold">Identidade</CardTitle>
+              <ShieldCheck className="w-5 h-5 text-indigo-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4 mt-2">
+                <div>
+                  <p className="text-sm text-neutral-400 mb-1">Cores do Clube</p>
+                  <div className="flex gap-2">
+                    <div 
+                      className="w-10 h-10 rounded-md border border-neutral-700 shadow-sm"
+                      style={{ backgroundColor: clube.cor_primaria }}
+                      title="Cor Primária"
+                    />
+                    <div 
+                      className="w-10 h-10 rounded-md border border-neutral-700 shadow-sm"
+                      style={{ backgroundColor: clube.cor_secundaria }}
+                      title="Cor Secundária"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm text-neutral-400">Reputação Global</p>
+                  <div className="flex items-end gap-2 mt-1">
+                    <span className="text-3xl font-extrabold text-white">{clube.reputacao}</span>
+                    <span className="text-sm text-neutral-500 pb-1">/ 100</span>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,31 @@
+# Implementação do Vertical Slice: Plantel (Elenco)
+
+O primeiro "Vertical Slice" do **Prancheta F.C.** está implementado! Nós construímos a funcionalidade de visualização do elenco do zero à interface, mantendo a regra de ouro de arquitetura do projeto.
+
+## O que foi construído?
+
+1. **Camada de Serviço Mock (`src/services/jogadorService.ts`)**
+   Criamos a abstração `jogadorService` que simula uma chamada de banco de dados e retorna uma lista de `Jogador` (Mock: Ederson, Rúben Dias, De Bruyne e Haaland). Essa camada está pronta para receber o cliente do Supabase no futuro, sem alterar o resto do sistema.
+
+2. **Gerenciamento de Estado (`src/hooks/useJogadores.ts`)**
+   Implementamos o custom hook `useJogadoresByClube` utilizando o **TanStack React Query**. Ele cuida do cache dos dados dos jogadores e dos estados de carregamento (*loading* e *error*).
+
+3. **Componentes de UI (`src/components/RosterTable.tsx` e `FormaFisicaBadge.tsx`)**
+   Construímos a tabela utilizando os componentes do `Shadcn/UI` (`Table`, `TableBody`, etc.).
+   Adicionamos um micro-componente interativo de *badge* (`FormaFisicaBadge`) que muda de cor dependendo do estado físico do jogador (Verde para Saudável, Amarelo para Desgastado, Vermelho para Lesionado).
+
+4. **Página Final (`src/app/elenco/page.tsx`)**
+   Unimos a UI com os dados reativos. A página agora renderiza elegantemente a tabela de jogadores consumindo os dados via React Query, e também mostra um estado de carregamento inicial (*skeleton/pulse*).
+
+## Como Testar
+
+Abra o terminal do projeto, inicie o ambiente de desenvolvimento (`npm run dev`) e acesse:
+
+**[http://localhost:3000/elenco](http://localhost:3000/elenco)**
+
+Você deverá ver a tabela renderizando nossos jogadores mockados.
+
+## Próximos Passos Sugeridos
+
+- Gostaria de implementar os filtros na tabela (ex: Filtrar por Posição)?
+- Ou prefere configurar a integração real com o Supabase para já consumirmos os jogadores do banco de dados de verdade?

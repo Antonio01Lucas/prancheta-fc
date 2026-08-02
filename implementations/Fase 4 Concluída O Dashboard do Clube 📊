@@ -1,0 +1,30 @@
+# Fase 4 Concluída: O Dashboard do Clube 📊
+
+Mais uma funcionalidade vital entregue! O seu "Hub Principal" (Dashboard) agora está online e consumindo dados reais do Supabase.
+
+## O que foi construído?
+
+1. **Camada de Serviço (`src/services/clubeService.ts`)**
+   Criamos a comunicação com a tabela `clubes` no Supabase para puxar a configuração atual do time.
+   
+2. **React Query (`src/hooks/useClube.ts`)**
+   Adicionamos o hook `useClube()` com 15 minutos de cache (ideal para dados de infraestrutura e finanças que não mudam a cada segundo, economizando requisições ao banco).
+
+3. **A Interface Rica do Dashboard (`src/app/dashboard/page.tsx`)**
+   O layout foi desenhado para impactar visualmente quem joga:
+   - **Header Dinâmico**: Ele captura a cor primária do seu clube (`#10b981`) para pintar o topo da tela com um degradê bonito, trazendo a identidade do time.
+   - **Card de Finanças**: Mostra o orçamento total e uma barra de progresso (verde, amarela ou vermelha) baseada em quão perto a folha salarial atual está do teto máximo.
+   - **Card de Infraestrutura**: Exibe os níveis do seu CT e Departamento Médico.
+   - **Card de Identidade**: Mostra as paletas de cores do time e a Reputação.
+   - **Alerta de Crise**: O sistema está preparado para injetar um banner vermelho alarmante caso a flag `em_recuperacao_judicial` seja verdadeira (atualmente está falsa no banco).
+
+## Como Testar
+No seu navegador, acesse (ou clique no menu lateral em):
+**[http://localhost:3000/dashboard](http://localhost:3000/dashboard)**
+
+Você deve ver os 3 cartões bonitões e coloridos trazendo os dados do "Prancheta F.C." inseridos por você.
+
+## Próximas Possibilidades
+1. **Prancheta Tática:** Onde o jogo realmente ganha vida. Desenhar o campo, listar os titulares.
+2. **Refinamento do Elenco:** Adicionar filtros e ordenação na nossa tabela de jogadores.
+3. **Mecânica Inicial do Botão "Passar o Dia":** Onde a gente começa a desenhar a Engine temporal do jogo.

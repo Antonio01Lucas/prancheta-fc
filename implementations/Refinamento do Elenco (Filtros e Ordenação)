@@ -1,0 +1,40 @@
+# Refinamento do Elenco (Filtros e Ordenação)
+
+Vamos melhorar significativamente a experiência de visualização do plantel, adicionando capacidade de organizar e encontrar os jogadores em um elenco completo de 22 atletas.
+
+## Proposed Changes
+
+---
+
+### Página do Elenco (`src/app/(app)/elenco/page.tsx`)
+
+A tela que lista o plantel vai ganhar um **Filtro de Posições** (em formato de *Tabs* ou *Pills*).
+
+#### [MODIFY] src/app/(app)/elenco/page.tsx
+- Adicionar estado local `filter` ("Todos", "Goleiros", "Defensores", "Meias", "Atacantes").
+- Mapeamento:
+  - Goleiros: `GR`
+  - Defensores: `DC`, `LE`, `LD`
+  - Meias: `MC`, `MD`, `ME`, `AM`
+  - Atacantes: `PT`, `PL`
+- Criar a barra de filtros (UI) acima da tabela.
+- Passar a lista filtrada para o componente `RosterTable`.
+
+---
+
+### Componente da Tabela (`src/components/RosterTable.tsx`)
+
+A tabela atual é estática. Vamos adicionar lógica de **Ordenação** (Sort) para cada coluna.
+
+#### [MODIFY] src/components/RosterTable.tsx
+- Adicionar os estados locais `sortField` (ex: `nome`, `idade`, `salario_semanal`, `forma_fisica`) e `sortDirection` (`asc` ou `desc`).
+- Adicionar cursores interativos (`cursor-pointer`) nos cabeçalhos (`TableHead`) e os ícones de setinhas (`lucide-react`) para indicar a direção da ordenação atual.
+- Ao renderizar, aplicar o `.sort()` na lista recebida baseado nesses dois estados.
+
+## Verification Plan
+
+### Teste Manual
+1. Abrir a tela "Plantel" (`/elenco`).
+2. Testar o clique nos filtros de posições ("Meio-Campo", etc.) e verificar se a tabela é atualizada instantaneamente.
+3. Clicar no cabeçalho "Idade" para verificar se a lista ordena do mais novo para o mais velho, e ao clicar de novo, inverte.
+4. Testar a ordenação também no cabeçalho de "FF" (Forma Física) e "Salário".

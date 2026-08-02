@@ -1,0 +1,40 @@
+# Vertical Slice 1: Visualização do Plantel (Elenco)
+
+Você está certíssimo! O desenvolvimento por "Vertical Slicing" (fatiamento vertical) é a melhor abordagem para jogos e projetos escaláveis. Em vez de construir todo o banco de dados, depois todos os serviços e só então toda a interface, nós construímos **uma funcionalidade completa de ponta a ponta**. Isso nos dá algo testável rapidamente e valida toda a nossa arquitetura (Regra de Ouro).
+
+A minha recomendação para o nosso primeiro *Vertical Slice* é a **Visualização do Plantel (Elenco)**. 
+
+No futebol, os jogadores (`Jogador`) e os times (`Clube`) são o coração do jogo. Já vi que você definiu muito bem essas interfaces no `src/types/game.ts`!
+
+## User Review Required
+
+> [!IMPORTANT]
+> Precisamos validar a abordagem de dados. Como o Supabase parece ainda não estar populado com jogadores, proponho começarmos com um **Mock Service** na nossa camada `/services`. Ele retornará dados fictícios respeitando a tipagem exata que você criou. Assim que validarmos a UI, trocamos o mock pela chamada real ao Supabase no mesmo arquivo (sem encostar na UI). Você concorda?
+
+## Open Questions
+
+> [!TIP]
+> Alguma preferência de design para a tabela de jogadores? Quer que já possua algum filtro básico (ex: Filtrar por Posição) ou deixamos a versão mais crua possível para a primeira iteração?
+
+## Proposed Changes
+
+Vamos passar por todas as camadas do projeto, do "banco" até a interface:
+
+### Camada de Serviços e Hooks (Lógica de Dados)
+- [NEW] [jogadorService.ts](file:///c:/Dev/Web/prancheta-fc/src/services/jogadorService.ts): Implementará a função `getJogadoresByClube(clubeId)` (Mock inicial).
+- [NEW] [useJogadores.ts](file:///c:/Dev/Web/prancheta-fc/src/hooks/useJogadores.ts): Hook do React Query (`useQuery`) para envelopar a chamada do service, gerenciar cache e estados de *loading/error*.
+
+### Camada de UI (Componentes)
+- [NEW] [RosterTable.tsx](file:///c:/Dev/Web/prancheta-fc/src/components/RosterTable.tsx): Componente puro que recebe a lista de jogadores e renderiza uma tabela usando Shadcn/UI (ou Tailwind puro). Mostraremos Nome, Posição, Idade, Salário, e alguns atributos visíveis (Finalização, Stamina, etc).
+- [NEW] [FormaFisicaBadge.tsx](file:///c:/Dev/Web/prancheta-fc/src/components/FormaFisicaBadge.tsx): Um pequeno componente para renderizar a barra ou cor indicativa da condição física atual (Ex: Verde para 90%+, Vermelho para lesão).
+
+### Camada de Roteamento (Página)
+- [MODIFY] [page.tsx](file:///c:/Dev/Web/prancheta-fc/src/app/elenco/page.tsx): A página principal do elenco que consumirá o hook `useJogadores` e chamará o componente `<RosterTable />`, além de lidar com o estado de loading do React Query.
+
+## Verification Plan
+
+### Testes Manuais
+- Acessaremos a rota `/elenco` no navegador.
+- Verificaremos se o loading inicial (React Query) aparece.
+- Validaremos se os dados fictícios dos jogadores renderizam corretamente na tabela.
+- Garantiremos que nenhuma chamada de dados está sendo feita diretamente nos componentes ou páginas (apenas no `jogadorService`).

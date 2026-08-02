@@ -1,0 +1,40 @@
+# Vertical Slice: Sistema Tático Drag-and-Drop 🕹️
+
+A mágica tática vai começar! Para permitir que você mude a escalação arrastando jogadores, precisamos introduzir um sistema moderno de Drag-and-Drop.
+
+## User Review Required
+
+> [!WARNING]
+> Precisaremos instalar uma nova biblioteca no projeto para gerenciar o sistema de arrastar e soltar. A biblioteca escolhida é a **`@dnd-kit/core`**. É o padrão moderno do React: leve, rápida e amigável para dispositivos móveis e desktops.
+> Durante a execução, eu rodarei o comando `npm install @dnd-kit/core @dnd-kit/utilities` para instalar a dependência. Tudo bem para você?
+
+## Open Questions
+
+> [!TIP]
+> No momento de realizar uma substituição na Prancheta, como você prefere a mecânica?
+> 1. **Troca Direta (Swap):** Você arrasta um reserva de fora para cima de um titular no campo. O reserva entra no campo e o titular vai automaticamente para o banco.
+> 2. **Remoção Manual:** Você tem que arrastar o titular para fora do campo primeiro (deixando um "buraco") e depois arrastar o reserva para o buraco.
+> 
+> *A opção 1 (Troca Direta) costuma ser muito mais rápida e fluida para jogos tipo Manager. Vou propor a opção 1 por padrão, mas me avise se preferir a 2.*
+
+## Proposed Changes
+
+### 1. Dependências
+- Instalar pacote `@dnd-kit/core` e utilitários.
+
+### 2. Gerenciamento de Estado Local
+- [MODIFY] `src/app/tatica/page.tsx`: 
+  - Vamos criar um estado local (`useState`) para os `titulares` e `reservas`. Ele começará copiando os dados vindos do banco de dados (React Query) mas poderá ser manipulado via Drag-and-Drop.
+  - Envolver toda a tela num contexto `<DndContext>` que vai escutar os eventos de arrasto.
+
+### 3. Componentes Arrastáveis (Draggables) e Alvos (Droppables)
+- [MODIFY] `src/components/tatica/PlayerNode.tsx`: O jogador no campo passará a ser um **Alvo** (`Droppable`). Ele saberá receber um jogador sendo solto em cima dele.
+- [NEW] `src/components/tatica/DraggableReserve.tsx`: Os jogadores no banco de reservas passarão a ser **Arrastáveis** (`Draggable`). Você poderá clicar, segurar e arrastar eles por cima do campo verde.
+
+### 4. A Lógica de Troca (Swap)
+- Criarei a função `handleDragEnd` que identifica quem foi arrastado e onde ele foi solto, trocando as posições dos dois jogadores nos arrays e atualizando o campinho visual em tempo real.
+
+## Verification Plan
+1. O campo continuará sendo desenhado normalmente.
+2. Você poderá clicar e segurar um jogador no Banco de Reservas.
+3. Ao arrastar para cima de um jogador no Campo Verde e soltar, eles trocarão de lugar imediatamente.

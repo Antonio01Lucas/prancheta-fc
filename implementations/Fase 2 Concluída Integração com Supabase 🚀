@@ -1,0 +1,24 @@
+# Fase 2 Concluída: Integração com Supabase 🚀
+
+Finalizamos a segunda parte do nosso "Vertical Slice" estabelecendo a conexão oficial com o banco de dados.
+
+## O que foi alterado?
+
+1. **Cliente do Supabase (`src/lib/supabase.ts`)**
+   Criamos a instância oficial do Supabase utilizando a URL e a Chave Pública que já estavam definidas no seu `.env.local`. Este cliente será o responsável por todas as requisições futuras ao banco.
+
+2. **Refatoração do `jogadorService.ts`**
+   Removemos inteiramente a constante com dados mockados. A função `getJogadoresByClube(clubeId)` agora faz uma consulta real e direta no Supabase:
+   ```typescript
+   supabase.from("jogadores").select("*").eq("clube_id", clubeId);
+   ```
+   Também adicionamos um log de erro caso a requisição falhe.
+
+## O Que Isso Significa na Prática?
+Nós validamos a nossa arquitetura! **Nenhum componente da interface gráfica ou hook (`useJogadores`) precisou ser alterado**. A página continua funcionando exatamente como antes, mas agora consumindo dados 100% dinâmicos.
+
+## Como Testar
+Vá até a aba do seu navegador em [http://localhost:3000/elenco](http://localhost:3000/elenco). 
+Se você já executou os scripts SQL de semente (`03_seed_test_data.sql`) no seu projeto, você deverá ver os jogadores reais retornando do banco. Se não os executou, a tabela aparecerá vazia (mas sem erro de quebra, graças à nossa verificação de Array vazio na interface).
+
+Qual o próximo passo da nossa escalada vertical? Podemos fazer a página principal do Hub (Dashboard do Clube) ou adicionar um painel para transferir jogadores!
