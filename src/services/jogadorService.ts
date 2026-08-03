@@ -37,33 +37,72 @@ export const jogadorService = {
   },
 
   /**
-   * Atualiza o status de escalação (titular/reserva) dos jogadores no banco de dados.
+   * Atualiza o status de escalação e a posição tática no banco de dados.
    */
-  async salvarEscalacao(titularesIds: number[], reservasIds: number[]): Promise<void> {
-    // 1. Definir os titulares
-    if (titularesIds.length > 0) {
-      const { error: errorTitulares } = await supabase
-        .from("jogadores")
-        .update({ is_titular: true })
-        .in("id", titularesIds);
+  async salvarEscalacao(
+    titulares: { id: number; posicao_x?: number | null; posicao_y?: number | null }[], 
+    reservasIds: number[]
+  ): Promise<void> {
+    
+    // 1. Atualizar titulares (cada um pode ter uma posição única, então atualizamos um a um)
+    if (titulares.length > 0) {
+      const updatePromises = titulares.map(titular => 
+        supabase
+          .from("jogadores")
+          .update({ 
+            is_titular: true, 
+            posicao_x: titular.posicao_x || null, 
+            posicao_y: titular.posicao_y || null 
+          })
+          .eq("id", titular.id)
+      );
 
-      if (errorTitulares) {
-        console.error("Erro ao salvar titulares:", errorTitulares.message);
-        throw new Error("Falha ao atualizar os titulares no banco de dados.");
+      const results = await Promise.all(updatePromises);
+      
+      const hasError = results.some(r => r.error);
+      if (hasError) {
+        console.error("Erro ao salvar titulares:", results.find(r => r.error)?.error?.message);
+        throw new Error("Falha ao atualizar os titulares e suas posições.");
       }
     }
 
-    // 2. Definir os reservas
+    // 2. Definir os reservas (limpar posição X e Y)
     if (reservasIds.length > 0) {
       const { error: errorReservas } = await supabase
         .from("jogadores")
-        .update({ is_titular: false })
+        .update({ 
+          is_titular: false,
+          posicao_x: null,
+          posicao_y: null
+        })
         .in("id", reservasIds);
 
       if (errorReservas) {
         console.error("Erro ao salvar reservas:", errorReservas.message);
         throw new Error("Falha ao atualizar os reservas no banco de dados.");
       }
+    }
+  },
+
+  /**
+   * Atualiza a forma física dos jogadores após uma partida.
+   */
+  async salvarFadigaPartida(jogadoresPosPartida: { id: number; novaFormaFisica: number }[]): Promise<void> {
+    if (jogadoresPosPartida.length === 0) return;
+
+    const updatePromises = jogadoresPosPartida.map(p => 
+      supabase
+        .from("jogadores")
+        .update({ forma_fisica: p.novaFormaFisica })
+        .eq("id", p.id)
+    );
+
+    const results = await Promise.all(updatePromises);
+    const hasError = results.some(r => r.error);
+    
+    if (hasError) {
+      console.error("Erro ao atualizar fadiga:", results.find(r => r.error)?.error?.message);
+      throw new Error("Falha ao atualizar a fadiga pós-jogo.");
     }
   }
 };

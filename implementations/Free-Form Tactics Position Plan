@@ -1,0 +1,47 @@
+# Free-Form Tactics Position Plan
+
+We need to allow the manager to freely position players on the tactical pitch, moving away from the fixed row-based layout.
+
+## Open Questions
+- Do we want players to be able to drag a player *from* the pitch back to the bench? Currently they can only swap. (Recommendation: keep swap logic when dropping on another player, but dropping on the bench could send them to the reserve list).
+
+## Proposed Changes
+
+### Database Schema
+We need to add `posicao_x` and `posicao_y` to the `jogadores` table to persist the customized layout.
+#### [NEW] `sql/08_add_posicao_x_y.sql`
+- Add `ALTER TABLE public.jogadores ADD COLUMN posicao_x NUMERIC(5,2);`
+- Add `ALTER TABLE public.jogadores ADD COLUMN posicao_y NUMERIC(5,2);`
+
+### TypeScript Types
+#### [MODIFY] `src/types/game.ts`
+- Add `posicao_x?: number | null;` and `posicao_y?: number | null;` to `Jogador`.
+
+### API Services
+#### [MODIFY] `src/services/jogadorService.ts`
+- Update `salvarEscalacao` to also accept an array of `{ id: number, posicao_x: number, posicao_y: number }` for the starting XI so their exact positions are saved.
+
+### Tactics Logic
+#### [MODIFY] `src/lib/tacticsUtils.ts`
+- Update `plotPlayersOnPitch` so that if a player has `posicao_x` and `posicao_y`, it uses those directly. If not, it falls back to the current auto-layout to avoid breaking existing data.
+
+### Frontend Components
+#### [MODIFY] `src/components/tatica/Pitch.tsx`
+- Make the `Pitch` container a `Droppable` area (id: 'pitch-board') so players can be dropped anywhere inside it.
+
+#### [MODIFY] `src/components/tatica/PlayerNode.tsx`
+- Make it `Draggable` (in addition to `Droppable` for swaps). This allows dragging starting players around the pitch.
+- Use `useDraggable` from `@dnd-kit/core`. Add a drag handle or make the whole node draggable.
+- During drag, visually move the node (using `transform` from dnd-kit).
+
+#### [MODIFY] `src/app/(app)/tatica/page.tsx`
+- Update the `DndContext` `onDragEnd` handler.
+- If a `pitch` player is dropped on the `pitch-board`, calculate the new X and Y percentages based on the mouse/pointer drop position relative to the pitch container.
+- Update the local `titulares` state with the new X/Y.
+- Keep the existing logic where dropping a `reserve` on a `pitch` player swaps them.
+
+## Verification Plan
+1. Create and run the SQL migration.
+2. Open the Tactics page. Drag a starting player to a new spot on the pitch.
+3. Verify they stay in that spot.
+4. Click Save, reload the page, and verify they load in the customized spot.

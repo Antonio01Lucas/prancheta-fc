@@ -6,14 +6,17 @@ import { Calendar, ChevronRight, Loader2, AlertTriangle, X } from "lucide-react"
 import { Button } from "./ui/button";
 
 export function Topbar() {
-  const { gameState, isLoading, advanceDay, isAdvancing } = useGameState();
+  const { gameState, isLoading, advanceTime, isAdvancing } = useGameState();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
+  const [selectedDias, setSelectedDias] = useState<number>(1);
 
-  const handleAdvanceClick = () => {
+  const handleAdvanceClick = (dias: number) => {
     const skip = typeof window !== "undefined" && localStorage.getItem("prancheta_hide_advance_confirm") === "true";
+    setSelectedDias(dias);
+    
     if (skip) {
-      advanceDay();
+      advanceTime(dias);
     } else {
       setIsModalOpen(true);
     }
@@ -24,7 +27,7 @@ export function Topbar() {
       localStorage.setItem("prancheta_hide_advance_confirm", "true");
     }
     setIsModalOpen(false);
-    advanceDay();
+    advanceTime(selectedDias);
   };
 
   const handleCancel = () => {
@@ -52,23 +55,33 @@ export function Topbar() {
           </span>
         </div>
 
-        <Button 
-          onClick={handleAdvanceClick}
-          disabled={isAdvancing || isLoading}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 transition-all cursor-pointer"
-        >
-          {isAdvancing ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Avançando...
-            </>
-          ) : (
-            <>
-              Avançar Dia
-              <ChevronRight className="w-4 h-4" />
-            </>
-          )}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            onClick={() => handleAdvanceClick(1)}
+            disabled={isAdvancing || isLoading}
+            variant="outline"
+            className="border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 transition-all cursor-pointer"
+          >
+            {isAdvancing ? "..." : "+1 Dia"}
+          </Button>
+          <Button 
+            onClick={() => handleAdvanceClick(7)}
+            disabled={isAdvancing || isLoading}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 transition-all cursor-pointer"
+          >
+            {isAdvancing ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Avançando...
+              </>
+            ) : (
+              <>
+                +1 Semana
+                <ChevronRight className="w-4 h-4" />
+              </>
+            )}
+          </Button>
+        </div>
       </header>
 
       {/* Confirmation Modal */}

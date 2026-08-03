@@ -10,11 +10,10 @@ export function useGameState() {
     queryFn: () => gameService.getGameState(),
   });
 
-  const advanceDayMutation = useMutation({
-    mutationFn: () => timeEngine.advanceDay(),
+  const advanceTimeMutation = useMutation({
+    mutationFn: (dias: number) => timeEngine.advanceTime(dias, 1), // Passa dias dinamicamente e ID do clube = 1
     onSuccess: () => {
-      // Quando o dia avançar, invalidamos quase todo o cache,
-      // pois os dados biológicos, financeiros e estado de jogo podem mudar.
+      // Quando o tempo avançar, invalidamos o cache
       queryClient.invalidateQueries({ queryKey: ["game_state"] });
       queryClient.invalidateQueries({ queryKey: ["jogadores"] });
       queryClient.invalidateQueries({ queryKey: ["clube_principal"] });
@@ -25,7 +24,7 @@ export function useGameState() {
     gameState: query.data,
     isLoading: query.isLoading,
     isError: query.isError,
-    advanceDay: advanceDayMutation.mutate,
-    isAdvancing: advanceDayMutation.isPending,
+    advanceTime: advanceTimeMutation.mutate,
+    isAdvancing: advanceTimeMutation.isPending,
   };
 }

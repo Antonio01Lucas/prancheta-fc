@@ -76,11 +76,13 @@ export interface Jogador {
   // 🔋 Variáveis de Estado Biológico Dinâmico (Departamento Médico e Match Engine)
   forma_fisica: number; // Percentual de energia/condição física atual (FF %)
   teto_forma_fisica: number; // Limite máximo tolerado (reduzido se jogar no sacrifício)
-  semanas_lesado: number; // Tempo restante no estaleiro
+  dias_lesado: number; // Tempo restante no estaleiro em dias
   tipo_impacto_clinico: "afastamento" | "sacrificio" | null;
 
   // ♟️ Tática
   is_titular: boolean; // Define se o jogador está entre os 11 titulares
+  posicao_x?: number | null; // Coordenada X na tática livre
+  posicao_y?: number | null; // Coordenada Y na tática livre
 
   created_at?: string;
 }
@@ -93,4 +95,28 @@ export interface GameState {
   data_atual: string; // YYYY-MM-DD
   temporada: number;
   updated_at?: string;
+}
+
+/**
+ * 🎫 Evento ocorrido durante uma Partida (Match Engine)
+ */
+export interface MatchEvent {
+  minuto: number;
+  tipo: "gol_pro" | "gol_contra" | "cartao_amarelo" | "cartao_vermelho" | "lesao" | "info";
+  jogador_id?: number | null; // ID do jogador envolvido, se aplicável
+  mensagem: string; // Texto descritivo para narrar no painel
+}
+
+/**
+ * 🏟️ Partida disputada pelo clube
+ */
+export interface Partida {
+  id?: number;
+  clube_id: number;
+  adversario_nome: string;
+  gols_pro: number;
+  gols_contra: number;
+  data_partida: string;
+  eventos_json: MatchEvent[];
+  created_at?: string;
 }

@@ -1,18 +1,31 @@
 "use client";
 
+import { useState } from "react";
 import { useClube } from "@/hooks/useClube";
+import { useGameState } from "@/hooks/useGameState";
+import { supabase } from "@/lib/supabase";
+import { matchEngine, MatchSimulationResult } from "@/engines/matchEngine";
+import { partidaService } from "@/services/partidaService";
+import { jogadorService } from "@/services/jogadorService";
+import { MatchSimulatorModal } from "@/components/match/MatchSimulatorModal";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Wallet, ShieldCheck, ActivitySquare, AlertTriangle, Hammer, Stethoscope } from "lucide-react";
+import { Wallet, ShieldCheck, ActivitySquare, AlertTriangle, Hammer, Stethoscope, Calendar } from "lucide-react";
 
 export default function DashboardPage() {
-  const { data: clube, isLoading, isError } = useClube();
+  const { data: clube, isLoading: isLoadingClube, isError: isErrorClube } = useClube();
+  const { gameState, isLoading: isLoadingGame, isError: isErrorGame } = useGameState();
 
-  if (isLoading) {
+  // Match Engine State
+  const [isSimulating, setIsSimulating] = useState(false);
+  const [matchResult, setMatchResult] = useState<MatchSimulationResult | null>(null);
+
+  if (isLoadingClube || isLoadingGame) {
     return (
       <div className="p-6 flex items-center justify-center h-full">
         <p className="text-neutral-400 animate-pulse">Carregando dados do clube...</p>
@@ -20,7 +33,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (isError || !clube) {
+  if (isErrorClube || !clube || isErrorGame || !gameState) {
     return (
       <div className="p-6 flex items-center justify-center h-full">
         <p className="text-red-400">Erro ao carregar os dados do clube.</p>
@@ -32,21 +45,89 @@ export default function DashboardPage() {
   const folhaUsadaPercent = (clube.folha_salarial_atual / clube.folha_salarial_maxima) * 100;
   const folhaProgressColor = folhaUsadaPercent > 90 ? "bg-red-500" : folhaUsadaPercent > 75 ? "bg-yellow-500" : "bg-emerald-500";
 
+  // Formatação de Data
+  const formattedDate = new Date(gameState.data_atual).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  });
+
+  const handleStartMatch = async () => {
+    try {
+      setIsSimulating(true);
+      
+      // 1. Pega os titulares atuais (isso exigiria buscar no banco, mas como simplificação, 
+      // vamos buscar todos os jogadores do clube)
+      const { data: jogadores } = await supabase
+        .from('jogadores')
+        .select('*')
+        .eq('clube_id', clube.id)
+        .eq('is_titular', true);
+
+      if (!jogadores || jogadores.length === 0) {
+        alert("Você precisa escalar o time antes de jogar!");
+        setIsSimulating(false);
+        return;
+      }
+
+      // 2. Roda a engine (Adversário OVR 70 fixo por enquanto)
+      const adversarioNome = "Guarani Virtual";
+      const resultado = matchEngine.simulateMatch(clube.id, gameState.data_atual, jogadores, adversarioNome, 70);
+      
+      setMatchResult(resultado);
+    } catch (error) {
+      console.error(error);
+      setIsSimulating(false);
+    }
+  };
+
+  const handleCloseMatch = async () => {
+    if (!matchResult) return;
+    
+    try {
+      // Salva no banco de dados
+      await partidaService.salvarPartida(matchResult.partida);
+      await jogadorService.salvarFadigaPartida(matchResult.jogadoresPosPartida);
+      
+      // Fechar modal
+      setMatchResult(null);
+      setIsSimulating(false);
+      
+      // Opcional: Avançar 1 dia no calendário
+      // advanceTime(1);
+    } catch (error) {
+      console.error(error);
+      alert("Erro ao salvar resultado da partida.");
+    }
+  };
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full relative">
       {/* Dynamic Header */}
       <div 
-        className="h-32 p-6 flex flex-col justify-end relative overflow-hidden shrink-0 border-b border-neutral-800"
+        className="h-32 p-6 flex items-end justify-between relative overflow-hidden shrink-0 border-b border-neutral-800"
         style={{ backgroundColor: clube.cor_primaria }}
       >
-        <div className="absolute inset-0 bg-linear-to-t from-black/80 to-transparent z-0" />
-        <div className="relative z-10">
-          <h1 className="text-4xl font-extrabold tracking-tight text-white drop-shadow-md">
-            {clube.nome}
-          </h1>
-          <p className="text-neutral-200 font-medium drop-shadow-sm">
-            Divisão: {clube.divisao}
-          </p>
+        <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-transparent z-0" />
+        <div className="relative z-10 flex w-full justify-between items-end">
+          <div>
+            <h1 className="text-4xl font-extrabold tracking-tight text-white drop-shadow-md">
+              {clube.nome}
+            </h1>
+            <p className="text-neutral-200 font-medium drop-shadow-sm flex items-center gap-2">
+              <span>Divisão: {clube.divisao}</span>
+              <span className="opacity-50">•</span>
+              <span className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {formattedDate}</span>
+            </p>
+          </div>
+          
+          <Button 
+            onClick={handleStartMatch}
+            disabled={isSimulating}
+            className="bg-white text-black hover:bg-neutral-200 font-bold px-8 shadow-xl"
+          >
+            {isSimulating ? "Simulando..." : "Jogar Partida ⚽"}
+          </Button>
         </div>
       </div>
 
@@ -165,6 +246,13 @@ export default function DashboardPage() {
 
         </div>
       </div>
+      
+      {matchResult && (
+        <MatchSimulatorModal 
+          simulationData={matchResult} 
+          onClose={handleCloseMatch} 
+        />
+      )}
     </div>
   );
 }
