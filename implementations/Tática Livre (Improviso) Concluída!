@@ -1,0 +1,25 @@
+# ⚽ Tática Livre (Improviso) Concluída!
+
+A Prancheta Tática agora suporta total liberdade de movimentação dos jogadores titulares pelo campo!
+
+## O que mudou:
+1. **Movimentação Livre (Drag and Drop)**: Agora você pode clicar em qualquer jogador titular e arrastá-lo para **qualquer lugar do gramado**. Ele não ficará mais preso a "linhas" imaginárias da formação padrão.
+2. **Salvamento de Coordenadas Exatas**: Quando você clicar em "Salvar", o sistema mandará para o Supabase exatamente as coordenadas `X` e `Y` de onde você soltou aquele jogador no campo!
+3. **Banco de Dados (Supabase)**: O script SQL `08_add_posicao_x_y.sql` foi criado.
+4. **Troca com o Banco**: A troca com o banco de reservas (arrastando um reserva para cima de um titular) continua funcionando perfeitamente. 
+
+> [!NOTE]
+> Se um jogador for recém colocado do banco, ou se nunca tiver sido movido livremente, ele assumirá a posição padrão calculada pela *Engine*, mas a partir do momento que você arrastá-lo, a posição dele passa a ser 100% personalizada.
+
+## Próximos Passos (Ação Necessária)
+
+Para que o salvamento funcione, você precisa rodar a nova migration no banco de dados.
+
+### 1. Execute no SQL Editor do Supabase:
+Copie o conteúdo de [08_add_posicao_x_y.sql](file:///c:/Dev/Web/prancheta-fc/sql/08_add_posicao_x_y.sql) e execute. Isso criará as colunas `posicao_x` e `posicao_y` na tabela de jogadores.
+
+### 2. Teste a Novidade:
+1. Vá na tela de **Táticas**.
+2. Arraste qualquer jogador no campo para uma posição nova (ex: puxe um volante para jogar de falso 9).
+3. Clique em **Salvar**.
+4. Atualize a página (F5) e veja como o jogador vai nascer exatamente onde você configurou!

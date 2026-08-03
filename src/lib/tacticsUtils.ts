@@ -61,14 +61,17 @@ export function plotPlayersOnPitch(players: Jogador[]): PlottedPlayer[] {
 
     const count = group.length;
     group.forEach((player, index) => {
-      // Se for 1 jogador, centraliza (50%). 
-      // Se mais, distribui uniformemente entre 15% e 85% do campo.
-      const x = count === 1 ? 50 : 15 + (70 / (count - 1)) * index;
+      // Se o jogador tiver posições salvas (posicao_x e posicao_y), usamos elas.
+      // Caso contrário, calculamos a posição padrão.
+      const hasCustomPosition = player.posicao_x != null && player.posicao_y != null;
+      
+      const x = hasCustomPosition ? player.posicao_x! : (count === 1 ? 50 : 15 + (70 / (count - 1)) * index);
+      const computedY = hasCustomPosition ? player.posicao_y! : y;
       
       plotted.push({
         ...player,
         x,
-        y
+        y: computedY
       });
     });
   });

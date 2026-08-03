@@ -1,27 +1,20 @@
-import { gameService } from "../services/gameService";
+import { supabase } from "../lib/supabase";
 
 export const timeEngine = {
   /**
-   * Avança o jogo em 1 dia.
-   * Aqui ficará toda a orquestração (Matemática pura).
+   * Avança o jogo em X dias.
+   * Todo o processamento matemático, financeiro e biológico acontece
+   * diretamente e de forma atômica no banco de dados via RPC.
    */
-  async advanceDay() {
-    // 1. Pega o estado atual
-    const currentState = await gameService.getGameState();
-    
-    // 2. Calcula a nova data
-    const currentDate = new Date(currentState.data_atual);
-    // Adiciona 1 dia
-    currentDate.setDate(currentDate.getDate() + 1);
-    
-    const isoDate = currentDate.toISOString().split("T")[0]; // Mantém o formato YYYY-MM-DD
+  async advanceTime(dias: number = 1, clubeId: number = 1) {
+    console.log("➡️ timeEngine.advanceTime chamou com dias:", dias);
+    const { error } = await supabase.rpc('avancar_tempo', { clube_id_input: clubeId, dias: dias });
 
-    // 3. TODO: (Futuro) Roda algoritmos biológicos (ex: curar jogadores lesados)
-    // 4. TODO: (Futuro) Roda algoritmos financeiros (ex: pagar salários fim do mês)
-
-    // 5. Salva no banco o novo estado
-    return await gameService.updateGameState({
-      data_atual: isoDate
-    });
+    if (error) {
+      console.error("Erro ao avançar tempo na engine:", error);
+      throw new Error("Falha ao processar a passagem de tempo.");
+    }
+    
+    return true;
   }
 };

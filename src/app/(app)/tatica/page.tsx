@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useJogadoresByClube } from "@/hooks/useJogadores";
-import { plotPlayersOnPitch } from "@/lib/tacticsUtils";
+import { plotPlayersOnPitch, PlottedPlayer } from "@/lib/tacticsUtils";
 import { Pitch } from "@/components/tatica/Pitch";
 import { DraggableReserve } from "@/components/tatica/DraggableReserve";
 import { Loader2, Save } from "lucide-react";
@@ -55,13 +55,14 @@ export default function TaticaPage() {
   const plottedPlayers = plotPlayersOnPitch(titulares);
 
   const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
+    const { active, over, delta } = event;
     
     if (!over) return;
 
     const activeData = active.data.current;
     const overData = over.data.current;
 
+    // 1. Troca de jogador entre banco e titular (quando solta um reserva em cima de um jogador de linha)
     if (activeData?.type === 'reserve' && overData?.type === 'pitch') {
       const reservaPlayer = activeData.player as Jogador;
       const titularPlayer = overData.player as Jogador;
@@ -70,15 +71,46 @@ export default function TaticaPage() {
       setReservas(prev => prev.map(r => r.id === reservaPlayer.id ? titularPlayer : r));
       setHasUnsavedChanges(true);
     }
+    
+    // 2. Movimento Livre pelo Campo (quando arrasta um titular e solta no gramado)
+    if (activeData?.type === 'pitch' && overData?.type === 'pitch-board') {
+      const player = activeData.player as PlottedPlayer;
+      
+      // event.over.rect dá as dimensões exatas do gramado em pixels
+      const pitchRect = over.rect;
+      
+      // Transforma o arraste em pixels para porcentagem do campo
+      const dxPercent = (delta.x / pitchRect.width) * 100;
+      const dyPercent = (delta.y / pitchRect.height) * 100;
+      
+      const newX = Math.min(Math.max(player.x + dxPercent, 0), 100);
+      const newY = Math.min(Math.max(player.y + dyPercent, 0), 100);
+
+      setTitulares(prev => prev.map(t => {
+        if (t.id === player.id) {
+          return {
+            ...t,
+            posicao_x: Number(newX.toFixed(2)),
+            posicao_y: Number(newY.toFixed(2))
+          };
+        }
+        return t;
+      }));
+      setHasUnsavedChanges(true);
+    }
   };
 
   const handleSaveTactic = async () => {
     try {
       setIsSaving(true);
-      const titularesIds = titulares.map(t => t.id);
+      const titularesData = titulares.map(t => ({
+        id: t.id,
+        posicao_x: t.posicao_x,
+        posicao_y: t.posicao_y
+      }));
       const reservasIds = reservas.map(r => r.id);
       
-      await jogadorService.salvarEscalacao(titularesIds, reservasIds);
+      await jogadorService.salvarEscalacao(titularesData, reservasIds);
       setHasUnsavedChanges(false);
     } catch (error) {
       console.error("Erro ao salvar tática:", error);

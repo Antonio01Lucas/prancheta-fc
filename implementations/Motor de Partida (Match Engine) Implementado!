@@ -1,0 +1,27 @@
+# ⚽ Motor de Partida (Match Engine) Implementado!
+
+Tudo pronto, professor! O Coração do Jogo começou a bater. Agora suas táticas e escolhas de elenco geram resultados em campo.
+
+## O que foi implementado:
+1. **Botão de Jogar (Dashboard)**: Tem um botão novinho e gigante na barra colorida do seu Dashboard ("Jogar Partida ⚽").
+2. **Motor de Partida (TypeScript)**: Quando você clica, nós calculamos a força de Ataque e Defesa dos seus 11 titulares e colocamos para jogar contra um adversário ("Guarani Virtual").
+3. **Modal Narrativo ao Vivo**: Uma tela sombria e tática aparece, narrando os lances minuto a minuto para você, gerando gols, cartões e lances chaves de forma randômica, porém balanceada de acordo com as habilidades.
+4. **Desgaste Físico Real (Stamina)**: Acabou a partida? Quando você clica em "Ir para o Vestiário", os jogadores que entraram em campo perdem de **10% a 25% de forma física** (quem tem mais *Stamina* perde menos!).
+5. **Histórico Salvo**: O resultado de tudo isso é gravado no seu banco de dados para sempre!
+
+## Próximos Passos (Ação Necessária)
+
+Para que o jogo possa salvar a partida no banco de dados sem erros, precisamos criar a tabela `partidas`.
+
+### 1. Execute no SQL Editor do Supabase:
+Copie o conteúdo de [09_create_partidas.sql](file:///c:/Dev/Web/prancheta-fc/sql/09_create_partidas.sql) e execute. Isso criará a tabela para o histórico de jogos e as permissões RLS.
+
+### 2. Teste a Emoção do Jogo:
+1. Vá na tela de **Dashboard**.
+2. Clique no botão **"Jogar Partida ⚽"**.
+3. Assista ao jogo acontecer.
+4. Quando terminar (90'), feche o modal.
+5. Vá na tela de **Plantel** e repare que seus jogadores titulares estarão cansados (forma física menor que 100%).
+6. Use o botão "+1 Dia" na barra superior para recuperar a forma física aos poucos!
+
+A magia do Football Manager nasceu! 🏆

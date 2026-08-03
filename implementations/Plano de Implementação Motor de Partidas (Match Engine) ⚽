@@ -1,0 +1,38 @@
+# Plano de Implementação: Motor de Partidas (Match Engine) ⚽
+
+Vamos dar vida ao jogo! A ideia é criarmos a simulação real de uma partida, onde os atributos dos seus 11 titulares vão definir se você ganha ou perde.
+
+## 1. O que vamos construir?
+- **O Algoritmo da Partida**: Um motor em TypeScript (`matchEngine.ts`) que analisa seus atacantes, meias e defensores, compara com um "Adversário Virtual", e simula os 90 minutos de jogo, gerando gols, cartões e até lesões baseado nos atributos.
+- **Consequências Físicas**: Jogar uma partida cansa. A engine vai reduzir a `forma_fisica` de cada jogador em campo de acordo com o atributo de `stamina` deles.
+- **Histórico (Banco de Dados)**: Vamos criar uma tabela `partidas` para salvar os resultados (ex: Prancheta F.C 2 x 1 Guarani).
+- **A Experiência Visual**: Uma tela animada (estilo Football Manager clássico) narrando os lances minuto a minuto para dar emoção ao resultado.
+
+## 2. Passo a Passo Técnico
+
+### Banco de Dados (Supabase)
+#### [NEW] `sql/09_create_partidas.sql`
+- Criar a tabela `partidas` com: `id`, `clube_id`, `adversario`, `gols_pro`, `gols_contra`, `data`, e `eventos` (JSONB).
+
+### Lógica (Match Engine)
+#### [NEW] `src/engines/matchEngine.ts`
+- Função `simulateMatch(jogadores, adversarioOVR)`:
+  - Calcula a força do seu time (Ataque, Meio, Defesa).
+  - Loop de 1 a 90 minutos gerando eventos aleatórios baseados nas forças relativas.
+  - Sorteia qual jogador fez o gol baseado no atributo `finalizacao`.
+  - Retorna o Log de Eventos da partida e as penalidades de estamina/lesão para aplicar nos jogadores.
+
+### Componentes (UI)
+#### [NEW] `src/components/match/MatchSimulatorModal.tsx`
+- Um modal super imersivo que aparece quando você clica em "Próximo Jogo".
+- Ele avança os 90 minutos rapidamente (animação) mostrando quem fez gol, quem tomou amarelo, etc.
+
+### Integração
+#### [MODIFY] `src/app/(app)/dashboard/page.tsx`
+- Ativar o botão "Próximo Jogo".
+- Clicar no botão invoca o `MatchSimulatorModal`.
+- Ao final da partida, salva os dados no Supabase e atualiza o estado da tela (a vida dos jogadores vai cair!).
+
+## Open Questions (Sua vez!)
+1. O que você acha de criarmos um "Adversário Aleatório" por enquanto (ex: "Rival F.C.") com uma força média configurável, só para podermos focar 100% no motor da partida agora, e mais pra frente nós criamos a Tabela do Brasileirão?
+2. Concorda com essa abordagem do modal narrando a partida minuto a minuto?

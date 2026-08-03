@@ -1,13 +1,22 @@
 import { PlottedPlayer } from "@/lib/tacticsUtils";
 import { PlayerNode } from "./PlayerNode";
+import { useDroppable } from '@dnd-kit/core';
 
 interface PitchProps {
   players: PlottedPlayer[];
 }
 
 export function Pitch({ players }: PitchProps) {
+  const { setNodeRef } = useDroppable({
+    id: 'pitch-board',
+    data: { type: 'pitch-board' }
+  });
+
   return (
-    <div className="relative w-full max-w-md mx-auto aspect-2/3 bg-emerald-900/40 border-4 border-neutral-800 rounded-lg overflow-hidden shadow-2xl">
+    <div 
+      ref={setNodeRef}
+      className="relative w-full max-w-md mx-auto aspect-2/3 bg-emerald-900/40 border-4 border-neutral-800 rounded-lg overflow-hidden shadow-2xl"
+    >
       {/* Gramado Textura Simples */}
       <div className="absolute inset-0 opacity-10 mix-blend-overlay" style={{
         backgroundImage: "repeating-linear-gradient(0deg, transparent, transparent 10%, #000 10%, #000 20%)"

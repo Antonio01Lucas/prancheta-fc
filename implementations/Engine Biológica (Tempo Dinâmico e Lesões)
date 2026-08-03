@@ -1,0 +1,54 @@
+# Engine Biológica (Tempo Dinâmico e Lesões)
+
+Vamos implementar a passagem de tempo do simulador. O fluxo será orquestrado por um botão "Avançar Semana" no painel principal, que acionará uma transação segura no banco de dados.
+
+## Proposed Changes
+
+---
+
+### Banco de Dados (Supabase)
+
+Criaremos um novo script SQL para injetar a lógica de passagem de tempo direto no motor do banco de dados (RPC), garantindo que nada quebre caso o usuário feche a página no meio do processo.
+
+#### [NEW] sql/07_time_engine.sql
+- Criar a função (Stored Procedure) `avancar_semana(clube_id_input INT)`.
+- Ações dentro da função:
+  1. Somar +7 dias no campo `data_atual` da tabela `game_state`.
+  2. Subtrair a `folha_salarial_atual` do `orcamento_transferencia` do clube (pagamento de salários).
+  3. Para **todos os jogadores** do clube:
+     - Recuperar a `forma_fisica` em +15% (sem ultrapassar o limite de 100%).
+     - Subtrair 1 de `semanas_lesado` (se o jogador estiver machucado).
+     - Se `semanas_lesado` chegar a 0, limpar a variável `tipo_impacto_clinico` (jogador curado).
+
+---
+
+### Frontend Services
+
+Vamos conectar o nosso serviço `timeEngine` com essa nova função RPC do Supabase.
+
+#### [MODIFY] src/engines/timeEngine.ts
+- Alterar o método `advanceDay` para `advanceWeek`.
+- Acionar via `supabase.rpc('avancar_semana', { clube_id_input: 1 })`.
+
+#### [MODIFY] src/hooks/useGameState.ts
+- Ajustar os nomes do hook para `advanceWeek`.
+- Garantir a invalidação (re-fetch) dos caches de `game_state`, `jogadores` e `clube_principal` quando a mutação for concluída.
+
+---
+
+### Painel Principal (Dashboard)
+
+#### [MODIFY] src/app/(app)/dashboard/page.tsx
+- Inserir o hook `useGameState()`.
+- Exibir a **Data Atual** (ex: `01/07/2024`) no topo (Header).
+- Adicionar um botão destacado **"Avançar 1 Semana ⏱️"**.
+- O botão ficará em estado de carregamento enquanto aguarda a resposta do Supabase, atualizando os gráficos, saldo e forma física da equipe automaticamente ao final.
+
+## Verification Plan
+
+### Teste Manual
+1. Executar o script `07_time_engine.sql` no painel do Supabase.
+2. Clicar em "Avançar 1 Semana" no Dashboard.
+3. Verificar se a data avançou 7 dias.
+4. Verificar no card "Finanças" se o Orçamento caiu (desconto do salário).
+5. Ir até a tela "Plantel" e verificar se jogadores cansados (FF baixo) se recuperaram, e se o "Matador Careca" (lesionado) reduziu o seu tempo de estaleiro.
