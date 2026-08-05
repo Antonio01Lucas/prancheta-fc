@@ -1,0 +1,59 @@
+# Mercado de Transferências Realista (Hub 6.0)
+
+O usuário exigiu um sistema altamente realista para o mercado de transferências. Negociações devem levar tempo, jogadores têm vontades próprias, clubes fazem jogo duro, e propostas podem ser recusadas de diversas formas.
+
+## 1. Visão Geral da Arquitetura de Transferência
+
+Ao invés de uma compra "instantânea", o mercado funcionará com **Propostas Assíncronas**, controladas pela Engine de Tempo.
+
+### Fluxo de Contratação:
+1. **Fase 1 (Oferta)**: O usuário escolhe um jogador e envia uma proposta. A proposta contém dois pilares:
+   - *Proposta ao Clube*: Valor da transferência (passe).
+   - *Proposta ao Jogador*: Salário semanal ofertado.
+2. **Fase 2 (Análise do NPC)**: A proposta entra no banco de dados como `pendente`. Quando os dias avançam no calendário, o "Cérebro" dos NPCs (dentro do `timeEngine` ou via RPC) analisa as propostas ativas.
+3. **Fase 3 (Resposta)**: 
+   - O **Clube Vendedor** avalia se o valor cobre a importância do jogador e o tempo de contrato.
+   - O **Jogador** avalia se o seu clube (comprador) tem Reputação suficiente e se o salário ofertado é atraente.
+   - O sistema gera uma resposta: *Aceita, Recusada, ou Contra-Proposta*.
+4. **Fase 4 (Conclusão)**: Se todos aceitarem, a transferência é executada, o dinheiro é debitado e o jogador muda de time.
+
+### Jogadores Pedindo para Sair:
+Jogadores agora terão uma mecânica de "Satisfação/Moral". Se o clube for rebaixado, se ele estiver muito tempo no banco, ou se um clube gigante fizer proposta e for recusada, a satisfação dele cai. Jogadores insatisfeitos vão exigir serem listados para transferência (Forçar Saída).
+
+## 2. Proposed Changes
+
+### Database Layer
+#### [NEW] `sql/13_create_transfer_market.sql`
+- **Nova Tabela `negociacoes`**:
+  - `id`, `jogador_id`, `clube_comprador_id`, `clube_vendedor_id`
+  - `valor_transferencia`, `salario_oferecido`
+  - `status` (`'aguardando_clube'`, `'aguardando_jogador'`, `'recusada'`, `'aceita'`, `'concluida'`)
+  - `data_resposta` (Data no jogo em que o NPC dará a resposta)
+  - `mensagens_log` (JSONB com a justificativa da recusa, ex: "Não temos interesse em negociar nossa estrela.")
+- **Alteração na Tabela `jogadores`**:
+  - Adicionar campo `valor_mercado` numérico (para facilitar as queries).
+  - Adicionar campo `satisfacao` (1 a 100).
+  - Adicionar campo `is_listado` (booleano - se o jogador está publicamente à venda).
+
+#### [NEW] `sql/14_transfer_engine.sql`
+- Criar a função RPC `processar_negociacoes()` que será chamada pelo motor de tempo diariamente.
+- Esta função vai rodar a lógica complexa (Rolagem de Dados de IA) para clubes e jogadores decidirem se aceitam as propostas que atingiram a data limite de resposta (ex: demoram de 1 a 3 dias para responder).
+
+### Backend / Services
+#### [NEW] `src/services/mercadoService.ts`
+- `enviarProposta(jogadorId, valorPasse, salario)`: Cria a negociação no DB.
+- `buscarNegociacoes(clubeId)`: Retorna as negociações ativas do usuário para mostrar na aba do Mercado.
+- Lógica utilitária para calcular o valor de mercado base de novos jogadores.
+
+### UI Layer
+#### [NEW] `src/app/(app)/mercado/page.tsx`
+- **Aba Busca**: Filtros avançados para achar jogadores (Idade, Posição, Valor, OVR estimado).
+- **Tela de Proposta (Modal)**: Ao clicar em contratar, abre um formulário complexo para você digitar o Valor do Passe e o Salário que vai oferecer. Mostra as estatísticas do jogador e o interesse dele em jogar no seu clube.
+- **Aba Negociações em Andamento**: Mostra as propostas que você enviou, com o status (ex: "Aguardando resposta do clube vendedor - Resposta em 2 dias").
+- **Aba Caixa de Entrada (Central de Notícias)**: Onde você recebe as negativas ("O jogador achou o salário muito baixo" ou "O clube rival recusou vender").
+
+## 3. Verification Plan
+- Rodar os scripts de banco para criar a tabela de negociações e colunas novas.
+- Fazer uma proposta muito baixa e avançar o tempo: confirmar que o NPC recusa.
+- Fazer uma proposta justa por um jogador de time menor: confirmar que o NPC aceita após os 3 dias.
+- Vender um jogador do seu clube aceitando uma proposta de NPC.

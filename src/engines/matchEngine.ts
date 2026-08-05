@@ -1,8 +1,12 @@
-import { Jogador, MatchEvent, Partida } from "../types/game";
+import { Clube, Jogador, MatchEvent, Partida } from "../types/game";
 
 export interface MatchSimulationResult {
   partida: Omit<Partida, "id" | "created_at">;
   jogadoresPosPartida: { id: number; novaFormaFisica: number }[];
+  bilheteria?: {
+    publicoTotal: number;
+    rendaTotal: number;
+  };
 }
 
 /**
@@ -26,7 +30,8 @@ function pickPlayerByAttribute(players: Jogador[], attribute: keyof Jogador): Jo
  */
 export const matchEngine = {
   simulateMatch(
-    clubeId: number,
+    clube: Clube,
+    isMandante: boolean,
     dataPartida: string,
     titulares: Jogador[],
     adversarioNome: string,
@@ -102,16 +107,61 @@ export const matchEngine = {
       };
     });
 
+    // 4. Bilheteria (Somente se for Mandante)
+    let bilheteria: { publicoTotal: number, rendaTotal: number } | undefined = undefined;
+
+    if (isMandante) {
+      // Reputação base dita o interesse inicial (Média entre os dois times, peso maior pro mandante)
+      const interesse = (clube.reputacao * 0.7) + (adversarioOVR * 0.3); // 1 a 100
+      const precos = clube.precos_ingressos || { geral: 30, arquibancada: 60, cadeira: 120, camarote: 300 };
+
+      // Função para calcular setor baseado na elasticidade-preço
+      const calcSetor = (percentualLotação: number, precoTicket: number, pesoPrecoIdeal: number) => {
+        const lotacaoMax = Math.floor(clube.capacidade_estadio * percentualLotação);
+        
+        // Exemplo: Reputação 50 -> Preço Ideal Geral = 50 * 0.6 = 30
+        const precoIdeal = Math.max(interesse * pesoPrecoIdeal, 10);
+        
+        let fatorDemanda = precoIdeal / (precoTicket || 1);
+        // Teto de 1.2 (se for muito barato, no máximo lota)
+        if (fatorDemanda > 1.2) fatorDemanda = 1.2;
+
+        const ocupacao = Math.min((interesse / 100) * fatorDemanda, 1);
+        const publico = Math.floor(lotacaoMax * ocupacao);
+        
+        return { publico, renda: publico * precoTicket };
+      };
+
+      const geral = calcSetor(0.40, precos.geral, 0.6); // Popular, mais elástico
+      const arq = calcSetor(0.30, precos.arquibancada, 1.2); 
+      const cad = calcSetor(0.20, precos.cadeira, 2.5);
+      const cam = calcSetor(0.10, precos.camarote, 6.0); // Camarote, muito inelástico
+
+      const sociosAtivos = Math.floor(clube.socios_torcedores * (interesse / 100));
+
+      const publicoTotal = geral.publico + arq.publico + cad.publico + cam.publico + sociosAtivos;
+      const rendaTotal = geral.renda + arq.renda + cad.renda + cam.renda; // Sócios não pagam ingresso solto, pagam mensalidade
+
+      bilheteria = { publicoTotal, rendaTotal };
+
+      eventos.push({
+        minuto: 90,
+        tipo: "info",
+        mensagem: `Público Pagante: ${publicoTotal.toLocaleString()} torcedores. Renda: € ${rendaTotal.toLocaleString()}`
+      });
+    }
+
     return {
       partida: {
-        clube_id: clubeId,
+        clube_id: clube.id,
         adversario_nome: adversarioNome,
         gols_pro: golsPro,
         gols_contra: golsContra,
         data_partida: dataPartida,
         eventos_json: eventos
       },
-      jogadoresPosPartida
+      jogadoresPosPartida,
+      bilheteria
     };
   },
 
