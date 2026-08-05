@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, ShieldHalf } from "lucide-react";
+import { LayoutDashboard, Users, ShieldHalf, Trophy } from "lucide-react";
 import clsx from "clsx";
 
 export function Sidebar() {
@@ -12,6 +12,7 @@ export function Sidebar() {
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Plantel", href: "/elenco", icon: Users },
     { name: "Táticas", href: "/tatica", icon: ShieldHalf },
+    { name: "Campeonato", href: "/campeonato", icon: Trophy },
   ];
 
   return (
