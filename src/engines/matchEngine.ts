@@ -113,5 +113,36 @@ export const matchEngine = {
       },
       jogadoresPosPartida
     };
+  },
+
+  /**
+   * Motor de Simulação para Partidas entre dois NPCs
+   * Utiliza a mesma probabilidade matemática baseada no OVR, mas de forma simplificada
+   * sem envolver os jogadores individuais, para rodar silenciosamente.
+   */
+  simulateNPCMatch(
+    mandanteNome: string,
+    mandanteOVR: number,
+    visitanteNome: string,
+    visitanteOVR: number
+  ): { golsMandante: number, golsVisitante: number } {
+    let golsMandante = 0;
+    let golsVisitante = 0;
+
+    for (let minuto = 1; minuto <= 90; minuto++) {
+      const chanceEvento = Math.random();
+
+      // Mesma fórmula: (Minha Força / (Força do Outro * 2)) * 0.03
+      const chanceGolMandante = (mandanteOVR / (visitanteOVR * 2)) * 0.03;
+      const chanceGolVisitante = (visitanteOVR / (mandanteOVR * 2)) * 0.03;
+
+      if (chanceEvento < chanceGolMandante) {
+        golsMandante++;
+      } else if (chanceEvento < chanceGolMandante + chanceGolVisitante) {
+        golsVisitante++;
+      }
+    }
+
+    return { golsMandante, golsVisitante };
   }
 };
