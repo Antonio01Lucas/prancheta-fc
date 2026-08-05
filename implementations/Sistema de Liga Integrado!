@@ -1,0 +1,23 @@
+# 🏆 Sistema de Liga Integrado!
+
+As implementações para trazer vida ao Campeonato Brasileiro Virtual estão prontas e preparadas para testes. Aqui está o que foi feito:
+
+## O que mudou?
+
+1. **A Nova Tábua de Salvação (SQL)**: Criamos o arquivo [10_create_liga.sql](file:///c:/Dev/Web/prancheta-fc/sql/10_create_liga.sql). Ele prepara o seu banco para ter as tabelas `campeonatos`, `classificacao` e `calendario`.
+2. **O Big Bang do Campeonato (Seed)**: Criamos o poderoso script [seedLeague.ts](file:///c:/Dev/Web/prancheta-fc/scripts/seedLeague.ts) que usa lógica Round-Robin (Ida e Volta) para gerar 380 partidas e distribuir seus horários pelo fim de semana.
+3. **Página de Campeonato**: O menu lateral ganhou a aba "Campeonato", onde você pode ver a Classificação ao Vivo e as Partidas da sua próxima rodada!
+4. **Time Engine + Match Engine Silenciosa**: A mágica principal. Quando você aperta "+1 Dia" no jogo, o sistema checa silenciosamente quais jogos aconteceriam naquele dia. Se houver, a `matchEngine` gera um resultado invisível para eles e atualiza os pontos, tornando o mundo dinâmico sem congelar seu PC.
+5. **Dashboard Bloqueado**: O Botão de Jogar Partida agora é inteligente. Ele descobre quem é o seu próximo adversário real na liga e só deixa você jogar quando a data chegar.
+
+## Passo a Passo para Testar (Ação Necessária)
+
+Para que essa engrenagem toda comece a girar, você precisará:
+
+1. **Rodar o SQL**: Vá até o Painel do Supabase -> SQL Editor, cole o conteúdo de [10_create_liga.sql](file:///c:/Dev/Web/prancheta-fc/sql/10_create_liga.sql) e rode!
+2. **Semear a Liga**: Abra um terminal na pasta do projeto e rode o seguinte comando para popular as tabelas:
+   ```bash
+   npx tsx scripts/seedLeague.ts
+   ```
+3. **Divirta-se!**: Entre no Dashboard, verifique o seu próximo adversário, e avance o calendário até a data do jogo. Você vai perceber que quando o calendário pular um sábado ou domingo de futebol, a tabela de classificação mudará sozinha!
+

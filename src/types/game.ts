@@ -12,6 +12,15 @@ export interface Clube {
   folha_salarial_atual: number;
   folha_salarial_maxima: number;
   em_recuperacao_judicial: boolean; // Controla crises políticas/financeiras
+  saldo_caixa: number;
+  capacidade_estadio: number;
+  precos_ingressos: {
+    geral: number;
+    arquibancada: number;
+    cadeira: number;
+    camarote: number;
+  };
+  socios_torcedores: number;
 
   // HUB 3.1 - Infraestrutura que afeta o rendimento biológico
   nivel_ct: number; // Escala de 1 a 5
@@ -79,6 +88,11 @@ export interface Jogador {
   dias_lesado: number; // Tempo restante no estaleiro em dias
   tipo_impacto_clinico: "afastamento" | "sacrificio" | null;
 
+  // 💶 Mercado de Transferências (HUB 6.0)
+  valor_mercado: number;
+  satisfacao: number; // 0 a 100
+  is_listado: boolean;
+
   // ♟️ Tática
   is_titular: boolean; // Define se o jogador está entre os 11 titulares
   posicao_x?: number | null; // Coordenada X na tática livre
@@ -119,4 +133,24 @@ export interface Partida {
   data_partida: string;
   eventos_json: MatchEvent[];
   created_at?: string;
+}
+
+/**
+ * 🤝 Negociação Assíncrona no Mercado de Transferências
+ */
+export interface Negociacao {
+  id: number;
+  jogador_id: number;
+  clube_comprador_id: number;
+  clube_vendedor_id: number | null;
+  valor_transferencia: number;
+  salario_oferecido: number;
+  status: 'aguardando_clube' | 'aguardando_jogador' | 'recusada' | 'aceita' | 'concluida';
+  data_resposta: string; // DATE (YYYY-MM-DD)
+  mensagem_log?: string;
+  created_at?: string;
+  
+  // Relacionamentos preenchidos nas queries
+  jogador?: Jogador;
+  clube_vendedor?: Clube;
 }

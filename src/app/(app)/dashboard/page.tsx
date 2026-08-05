@@ -107,7 +107,8 @@ export default function DashboardPage() {
       const adversario = isMandante ? nextMatch.visitante : nextMatch.mandante;
 
       const resultado = matchEngine.simulateMatch(
-        clube.id, 
+        clube,
+        isMandante,
         gameState.data_atual, 
         jogadores, 
         adversario.nome, 
@@ -129,6 +130,17 @@ export default function DashboardPage() {
       await partidaService.salvarPartida(matchResult.partida);
       await jogadorService.salvarFadigaPartida(matchResult.jogadoresPosPartida);
       
+      // 1.5. Salvar Bilheteria no Clube
+      if (matchResult.bilheteria && matchResult.bilheteria.rendaTotal > 0) {
+        const { supabase } = await import("@/lib/supabase");
+        // Precisamos atualizar localmente e no supabase
+        // Aqui fazemos direto no Supabase, e o refreshClube resolve o cache
+        await supabase.rpc('adicionar_saldo', { 
+          clube_id: clube.id, 
+          valor: matchResult.bilheteria.rendaTotal 
+        });
+      }
+
       // 2. Atualizar o calendário e classificação usando o campeonatoService
       const { campeonatoService } = await import("@/services/campeonatoService");
       

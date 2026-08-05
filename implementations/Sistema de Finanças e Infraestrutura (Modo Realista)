@@ -1,0 +1,69 @@
+# 💰 Sistema de Finanças e Infraestrutura (Modo Realista)
+
+Vamos transformar a gestão financeira em algo próximo de um simulador real. Isso envolverá desde a venda de ingressos dividida por setores do estádio até a manutenção mensal do clube (funcionários, CT, DM).
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Economia Realista:**
+> Para atingir esse nível de realismo, o cálculo de bilheteria deixará de ser um "valor único" e passará a calcular o preenchimento de **4 setores distintos** do estádio, cada um com seu preço e demanda. 
+
+## Open Questions
+
+> [!TIP]
+> 1. Os nomes dos 4 setores (Popular, Arquibancada, Cadeira, VIP) lhe agradam?
+> 2. O saldo inicial de cada clube deve ser baseado na Reputação deles? Ex: Um clube com 80 de reputação começa com mais dinheiro do que um com 30 de reputação.
+
+## Proposed Changes
+
+---
+
+### Banco de Dados (Supabase)
+
+#### [NEW] [11_add_financas.sql](file:///c:/Dev/Web/prancheta-fc/sql/11_add_financas.sql)
+Faremos um `ALTER TABLE` na tabela de `clubes` para adicionar a camada econômica:
+- `saldo_caixa NUMERIC(15, 2)`: Saldo bancário do clube.
+- `capacidade_estadio INT`: Capacidade total de público.
+- `precos_ingressos JSONB`: Objeto guardando o preço definido pelo jogador para os 4 setores: `{"popular": 30, "arquibancada": 60, "cadeira": 120, "vip": 300}`.
+- `socios_torcedores INT`: Base de sócios que gera uma renda fixa mensal e sempre comparece aos jogos.
+
+---
+
+### Backend e Engines
+
+#### [MODIFY] [matchEngine.ts](file:///c:/Dev/Web/prancheta-fc/src/engines/matchEngine.ts)
+- **Motor de Bilheteria Realista:** 
+  - A capacidade do estádio será internamente dividida (ex: 40% Popular, 30% Arq., 20% Cadeira, 10% VIP).
+  - A Engine vai calcular a "Demanda" do jogo (baseada na Reputação do mandante vs visitante e se é um jogo de Campeonato).
+  - Se o preço que o jogador definiu estiver muito caro, aquele setor específico ficará vazio. Se estiver barato, lota.
+  - O valor total (soma das rendas dos 4 setores) vai direto para o `saldo_caixa`.
+
+#### [MODIFY] [timeEngine.ts](file:///c:/Dev/Web/prancheta-fc/src/engines/timeEngine.ts)
+- **O Famoso Dia 5 (Pagamentos):**
+  - Todo 1º dia do mês, o clube recebe o dinheiro do plano de `sócios_torcedores`.
+  - No 5º dia útil (vamos simplificar para dia 5), o clube PAGA a `folha_salarial_atual` e os **Custos de Manutenção** do Estádio, CT e DM (quanto maior o nível do CT/DM, mais caro é para manter).
+  - Se o saldo ficar negativo, o clube perde Reputação progressivamente a cada mês no vermelho.
+
+#### [NEW] [financeService.ts](file:///c:/Dev/Web/prancheta-fc/src/services/financeService.ts)
+- Funções para centralizar as operações: `pagarSalarios()`, `arrecadarBilheteria()`, `melhorarInfraestrutura()`.
+- Lógica de custos exponenciais para melhorar CT/DM (Nível 2 = € 2M, Nível 3 = € 5M, Nível 4 = € 12M, Nível 5 = € 30M).
+
+---
+
+### Interface do Usuário (UI)
+
+#### [NEW] [page.tsx (Finanças)](file:///c:/Dev/Web/prancheta-fc/src/app/%28app%29/financas/page.tsx)
+- Uma tela maravilhosa de "Finanças":
+  - **Balancete Mensal:** Gráficos mostrando Receitas (Bilheteria, Sócios) vs Despesas (Salários, Manutenção).
+  - **Gestão do Estádio (Ticketing):** 4 sliders interativos para definir os preços dos setores (Popular, Arquibancada, Cadeira, VIP). O sistema dará uma "dica" se o preço está caro ou barato pro nível do clube.
+  - **Infraestrutura:** Visualização dos níveis atuais (CT, DM) e botões de Upgrade com os custos milionários.
+
+#### [MODIFY] [Sidebar.tsx](file:///c:/Dev/Web/prancheta-fc/src/components/Sidebar.tsx)
+- Adicionar o menu "Finanças" com o ícone de carteira ou cifrão.
+
+## Verification Plan
+
+### Testes Iniciais
+- Aplicar o SQL de migração e garantir que todos os 20 clubes ganhem caixa inicial proporcional à reputação.
+- Testar a tela de Finanças definindo um ingresso VIP para € 1.000 e avançar os dias até ter jogo em casa, verificando no log se o setor VIP ficou "vazio".
+- Avançar até o dia 5 de um novo mês e validar se os salários foram abatidos.
