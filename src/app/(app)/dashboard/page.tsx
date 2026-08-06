@@ -106,13 +106,24 @@ export default function DashboardPage() {
       const isMandante = nextMatch.clube_mandante_id === clube.id;
       const adversario = isMandante ? nextMatch.visitante : nextMatch.mandante;
 
+      // Buscar nível do auxiliar
+      const { data: staffData } = await supabase
+        .from('membros_staff')
+        .select('nivel')
+        .eq('clube_id', clube.id)
+        .eq('cargo', 'auxiliar')
+        .single();
+        
+      const auxiliarLevel = staffData?.nivel || 0;
+
       const resultado = matchEngine.simulateMatch(
         clube,
         isMandante,
         gameState.data_atual, 
         jogadores, 
         adversario.nome, 
-        adversario.reputacao
+        adversario.reputacao,
+        auxiliarLevel
       );
       
       setMatchResult(resultado);

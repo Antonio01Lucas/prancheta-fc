@@ -1,0 +1,28 @@
+# Módulo de Comissão Técnica (Staff & Backroom)
+
+Neste módulo, introduziremos a contratação de profissionais para trabalhar nos bastidores do clube. A qualidade da sua comissão técnica afetará diretamente os resultados do campo e a saúde financeira do clube.
+
+## 1. Estrutura de Banco de Dados (`membros_staff`)
+Criaremos o script `sql/21_create_staff.sql` que criará a tabela `membros_staff`:
+- **Cargos disponíveis**: `auxiliar_tecnico`, `medico`, `olheiro`.
+- **Atributo**: `nivel` (1 a 20) — dita a qualidade do profissional.
+- **Salário**: `salario_semanal` pago junto com a folha dos jogadores.
+O script também vai gerar automaticamente uma "bolsa de profissionais" (staff sem clube) para que possamos contratá-los no mercado.
+
+## 2. Impacto no Motor do Jogo
+Para que os profissionais não sejam apenas "enfeites", eles agirão nos seguintes motores:
+- **Médico Chefe**: Atualizaremos a `Time Engine` via script (`sql/22_update_time_engine_for_staff.sql`). O nível do seu médico vai acelerar a **recuperação de stamina** diária de todo o elenco e ajudar a diminuir o tempo de lesão. E os salários de todo o staff serão cobrados no caixa do clube diariamente.
+- **Auxiliar Técnico**: Atualizaremos a `Match Engine` no TypeScript. O nível do Auxiliar vai dar um "buff" invisível de confiança (Força de Ataque e Defesa) no cálculo da simulação. Um auxiliar Nível 20 dá +10% de força bruta.
+- **Olheiro**: No momento, atuará passivamente garantindo que a diretoria encontre bons jovens para a base, mas deixará o terreno preparado para futuras mecânicas de observação de jogadores do mercado.
+
+## 3. Interface de Gerenciamento (`staff/page.tsx`)
+Criaremos uma nova página **Comissão Técnica** (acessível pelo menu lateral com o ícone de Maleta):
+- **Meu Staff**: Um painel mostrando quem ocupa as 3 vagas principais (Auxiliar, Médico, Olheiro) do seu clube e o custo semanal deles.
+- **Mercado de Profissionais**: Uma lista com os membros desempregados buscando colocação. Você poderá demitir o seu atual e assinar com um melhor, se tiver caixa!
+
+## Revisão Necessária
+> [!IMPORTANT]
+> Cada clube poderá ter apenas **1 profissional de cada cargo** (1 Auxiliar, 1 Médico, 1 Olheiro) para manter a simplicidade e a importância da decisão. Você concorda em limitarmos as vagas desta forma?
+
+> [!NOTE]
+> Você aprova essa arquitetura para prosseguirmos com a codificação do módulo de Comissão Técnica?

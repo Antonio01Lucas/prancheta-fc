@@ -1,0 +1,24 @@
+# Resumo da Atualização: Categorias de Base (Youth Academy 2.0)
+
+A integração completa do sistema realista de divisões de base foi finalizada com sucesso! O "Football Manager" do Prancheta F.C. acaba de subir mais um nível de imersão.
+
+## O Que Foi Feito?
+
+### 🏗️ Arquitetura do Banco de Dados e Engine (Supabase)
+Foram criados os **Scripts 17, 18 e 19**, que implementam o motor por trás dos garotos.
+- **Estrutura Base**: Cada clube agora tem a propriedade `nivel_base` que pode ser melhorada comprando upgrades. O campo `is_base = true` separa os garotos do elenco principal.
+- **Geração do Ecossistema**: A partir do momento em que rodar o *script 17*, a IA povoará os times com 26 jovens (de 15 a 19 anos) em TODOS os clubes da liga automaticamente. O mundo vai nascer povoado de garotos lutando pelo sonho!
+- **Evolução Contínua**: Todo domingo (verificado na `avancar_tempo`), a função `evoluir_base()` ganha vida, calculando o ganho de OVR para **todos os jovens do jogo** baseado na estrutura (nível) do CT de seus respectivos clubes.
+- **Fornada Anual (Youth Intake)**: Todo dia 1º de Janeiro, a função `fornada_anual()` promove os melhores garotos que bateram 20 anos e manda os piores embora. Em seguida, ela injeta novos talentos de 15 anos pra fechar a cota de 26 vagas novamente.
+
+### 🎨 Nova Interface e UX
+- **Tela "Categorias de Base"**: Uma nova página acessível pela barra lateral. Você verá a barra de melhorias, a explicação da fornada anual e a tabela com os seus 26 jogadores.
+- **Filtro de Mercado Sub-20**: Adicionado um botão "Sub-20 (Base)" na central do Mercado. Quando ativado, ele esconde os profissionais e revela apenas os jogadores `is_base` dos times adversários para que você ofereça propostas milionárias e "roube" os talentos dos outros!
+
+## Como Testar
+Para ver tudo isso funcionando em tempo real, **vá no painel do Supabase e rode os scripts na ordem**:
+1. `17_create_youth_academy.sql` (Isso vai criar as colunas e povoar o mundo com milhares de novos jogadores!)
+2. `18_youth_engine.sql`
+3. `19_update_time_engine_for_youth.sql`
+
+Depois, atualize a sua página do navegador do jogo e entre na aba "Categorias de Base"! Você verá seus 26 garotos. Depois, vá na aba de Mercado e use o filtro Sub-20 para buscar no mundo todo!

@@ -16,7 +16,8 @@ export const timeEngine = {
 
     if (error) {
       console.error("Erro ao avançar tempo na engine:", error);
-      throw new Error("Falha ao processar a passagem de tempo.");
+      console.error("Detalhes do erro:", error.message || error.details || error.hint || String(error));
+      throw new Error("Falha ao processar a passagem de tempo: " + (error.message || String(error)));
     }
     
     // 2. Após avançar o tempo, buscamos o novo data_atual

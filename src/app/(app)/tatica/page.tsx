@@ -10,14 +10,22 @@ import { DndContext, DragEndEvent } from '@dnd-kit/core';
 import { Jogador } from "@/types/game";
 import { Button } from "@/components/ui/button";
 import { jogadorService } from "@/services/jogadorService";
+import { supabase } from "@/lib/supabase";
+import { useClube } from "@/hooks/useClube";
 
 export default function TaticaPage() {
-  const { data: jogadores, isLoading, isError } = useJogadoresByClube(1);
+  const { data: clube } = useClube();
+  const { data: jogadores, isLoading, isError } = useJogadoresByClube(clube?.id || 0);
   const [titulares, setTitulares] = useState<Jogador[]>([]);
   const [reservas, setReservas] = useState<Jogador[]>([]);
   const [isSynced, setIsSynced] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  // Tática
+  const [mentalidade, setMentalidade] = useState("equilibrada");
+  const [estiloJogo, setEstiloJogo] = useState("padrao");
+  const [intensidade, setIntensidade] = useState("normal");
 
   // Sincroniza o estado local durante a renderização (padrão oficial do React para evitar useEffect cascata)
   if (jogadores && !isSynced) {
@@ -33,6 +41,12 @@ export default function TaticaPage() {
       setReservas(initialReservas);
     }
     
+    if (clube) {
+      setMentalidade(clube.mentalidade || "equilibrada");
+      setEstiloJogo(clube.estilo_jogo || "padrao");
+      setIntensidade(clube.intensidade || "normal");
+    }
+
     setIsSynced(true);
   }
 
@@ -100,7 +114,7 @@ export default function TaticaPage() {
     }
   };
 
-  const handleSaveTactic = async () => {
+    const handleSaveTactic = async () => {
     try {
       setIsSaving(true);
       const titularesData = titulares.map(t => ({
@@ -111,6 +125,18 @@ export default function TaticaPage() {
       const reservasIds = reservas.map(r => r.id);
       
       await jogadorService.salvarEscalacao(titularesData, reservasIds);
+      
+      if (clube) {
+        await supabase
+          .from('clubes')
+          .update({
+            mentalidade,
+            estilo_jogo: estiloJogo,
+            intensidade
+          })
+          .eq('id', clube.id);
+      }
+
       setHasUnsavedChanges(false);
     } catch (error) {
       console.error("Erro ao salvar tática:", error);
@@ -150,12 +176,12 @@ export default function TaticaPage() {
           <Pitch players={plottedPlayers} />
         </div>
 
-        {/* Lateral Direita - Reservas */}
+        {/* Lateral Direita - Reservas e Instruções */}
         <div className="w-full lg:w-80 flex flex-col gap-4">
           <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-5 shadow-xl">
             <h2 className="text-xl font-bold text-white mb-4 border-b border-neutral-800 pb-3">Banco de Reservas</h2>
             
-            <div className="space-y-2 max-h-[65vh] overflow-y-auto pr-2 custom-scrollbar">
+            <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-2 custom-scrollbar">
               {reservas.length === 0 && (
                 <p className="text-neutral-500 text-sm italic">Nenhum jogador no banco.</p>
               )}
@@ -163,6 +189,51 @@ export default function TaticaPage() {
               {reservas.map(reserva => (
                 <DraggableReserve key={reserva.id} reserva={reserva} />
               ))}
+            </div>
+          </div>
+
+          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-5 shadow-xl">
+            <h2 className="text-xl font-bold text-white mb-4 border-b border-neutral-800 pb-3">Instruções de Equipe</h2>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="text-xs text-neutral-400 font-bold uppercase tracking-wider mb-1 block">Mentalidade</label>
+                <select 
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded text-sm text-neutral-200 p-2 focus:ring-1 focus:ring-emerald-500 outline-none"
+                  value={mentalidade}
+                  onChange={e => { setMentalidade(e.target.value); setHasUnsavedChanges(true); }}
+                >
+                  <option value="ofensiva">Ofensiva (Bônus Ataque)</option>
+                  <option value="equilibrada">Equilibrada</option>
+                  <option value="defensiva">Defensiva (Bônus Defesa)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs text-neutral-400 font-bold uppercase tracking-wider mb-1 block">Estilo de Jogo</label>
+                <select 
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded text-sm text-neutral-200 p-2 focus:ring-1 focus:ring-emerald-500 outline-none"
+                  value={estiloJogo}
+                  onChange={e => { setEstiloJogo(e.target.value); setHasUnsavedChanges(true); }}
+                >
+                  <option value="posse">Posse de Bola (Valoriza Criação)</option>
+                  <option value="contra_ataque">Contra-Ataque (Valoriza Stamina)</option>
+                  <option value="padrao">Padrão</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs text-neutral-400 font-bold uppercase tracking-wider mb-1 block">Intensidade (Gegenpressing)</label>
+                <select 
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded text-sm text-neutral-200 p-2 focus:ring-1 focus:ring-emerald-500 outline-none"
+                  value={intensidade}
+                  onChange={e => { setIntensidade(e.target.value); setHasUnsavedChanges(true); }}
+                >
+                  <option value="alta">Alta (+10% Força / -50% Fôlego)</option>
+                  <option value="normal">Normal</option>
+                  <option value="baixa">Baixa (-10% Força / Poupando Fôlego)</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>

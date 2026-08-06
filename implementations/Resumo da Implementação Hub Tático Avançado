@@ -1,0 +1,24 @@
+# Resumo da Implementação: Hub Tático Avançado
+
+O motor de simulação de partidas acaba de ganhar uma camada profunda de complexidade matemática, e a sua Prancheta Tática agora controla como o time joga!
+
+## O Que Mudou?
+
+### 🧠 Cérebro do Time (Tática)
+Adicionamos 3 novas ordens gerais que você pode dar ao time direto da tela de Táticas:
+- **Mentalidade**: Escolha entre **Ofensiva** (+15% Força de Ataque), **Defensiva** (+15% Força de Defesa) ou **Equilibrada**. 
+- **Estilo de Jogo**:
+  - **Posse de Bola**: A IA do Match Engine agora usa um peso 1.5x maior para o atributo de `Criação` dos seus meias para calcular a Força de Ataque.
+  - **Contra-Ataque**: A IA passará a valorizar 1.3x a `Finalização` somada a `Stamina` (velocidade e fôlego para contra-atacar).
+  - **Padrão**: Jogo clássico balanceado.
+- **Intensidade (Gegenpressing)**: O grande fator de risco! Jogar com **Intensidade Alta** dá um bônus de 10% nas forças de ataque e defesa, tornando seu time brutal. No entanto, o motor agora drena **50% a mais da Stamina** dos jogadores por jogo. Usar isso duas partidas seguidas na mesma semana vai destruir a barra de energia do elenco. Jogar em **Baixa** perde 10% de força, mas poupa os atletas (ótimo para jogar contra times fracos).
+
+### 🖥️ Nova Interface Tática
+- Adicionei os 3 *dropdowns* elegantes no painel direito da Prancheta Tática.
+- A função de "Salvar" agora envia todas essas informações para o banco de dados do Supabase. O Match Engine vai consultá-las antes do árbitro apitar o jogo.
+
+## Como Testar
+Para ver tudo funcionando, vá até o seu Supabase e rode o script:
+👉 `sql/20_create_tactics.sql` 👈
+
+Isso garantirá que as tabelas do banco saibam quais são as táticas. Depois, atualize sua página de **Táticas** no jogo, escolha suas novas instruções e jogue uma partida para ver a diferença no resultado final e no cansaço do time no dia seguinte!

@@ -1,0 +1,45 @@
+# Categorias de Base Realistas (Youth Academy 2.0)
+
+O objetivo é simular uma categoria de base 100% autêntica. Em vez de criar jovens num passe de mágica, seu clube e os clubes da CPU terão elencos próprios da base (Sub-20) com 26 jogadores. Eles se desenvolvem silenciosamente ao longo da temporada, e são cobiçados pelo mercado.
+
+## 1. Visão Geral do Sistema
+
+- **Plantel da Base**: Cada clube terá um elenco extra de 26 jogadores marcados como `is_base = true`.
+- **Evolução Contínua**: Ao avançar os dias, os jogadores da base "treinam e jogam" nos bastidores. A engine de tempo vai aumentar as estatísticas (stats) desses jovens progressivamente. O Nível da Base (`nivel_base`) do clube determina o quão rápido eles evoluem e se atingem seu potencial.
+- **Mercado Predatório**: Qualquer jogador da base de qualquer clube pode receber propostas no Mercado de Transferências. Você pode "roubar" o novo Endrick da base de um rival pagando a multa/passe dele.
+- **Fornada Anual (Youth Intake)**: Exatamente no dia 1º de Janeiro (ou na virada da temporada), os jogadores da base que completaram 20 anos são avaliados pela IA: ou sobem pro time principal ou são dispensados. Novas promessas de 15 anos são injetadas pelo Treinador da Base para completar as 26 vagas novamente.
+
+## 2. Proposed Changes
+
+### Database Layer
+#### [NEW] `sql/17_create_youth_academy.sql`
+- **Tabela `clubes`**:
+  - `nivel_base` INT DEFAULT 1 (1 a 5). Investir nisso melhora o teto de evolução dos jovens.
+- **Tabela `jogadores`**:
+  - `is_base` BOOLEAN DEFAULT FALSE.
+- **Seed Automático**: O script vai gerar imediatamente um elenco de 26 jogadores para a base de TODOS os clubes para o mundo já começar povoado.
+
+#### [NEW] `sql/18_youth_engine.sql`
+- **Função RPC `evoluir_base()`**: Plugada no `avancar_tempo`. A cada X dias passados, rola um dado para aumentar atributos cruciais dos jogadores `is_base = true`.
+- **Função RPC `fornada_anual()`**: Roda sempre no primeiro dia do ano. Aposenta/promove os velhos da base e gera novos jogadores de 15 anos.
+
+### Backend / Services
+#### [NEW] `src/services/baseService.ts`
+- Métodos de API:
+  - `buscarElencoBase(clubeId)`: Retorna os 26 jogadores da base do clube.
+  - `promoverJogador(jogadorId)`: Tira o status de `is_base` e dá um contrato real para o garoto jogar no seu time principal.
+
+### UI Layer
+#### [NEW] `src/app/(app)/base/page.tsx`
+- **Painel Superior**: Mostra o Nível das Instalações da Base (1 a 5) com botão para melhorar. (Impacta o desenvolvimento futuro).
+- **Tabela do Elenco Sub-20**: Lista seus 26 jovens. Mostra a Idade, OVR (que vai subindo com o tempo), e a Posição.
+- **Ações**: Botão "Promover" (joga ele pro Plantel principal) ou "Dispensar".
+
+#### [MODIFY] `src/app/(app)/mercado/page.tsx`
+- Adicionar um filtro de toggle "Mostrar Apenas Jogadores da Base" no mercado global. Isso permitirá que você faça propostas para garotos de 15 a 19 anos que ainda estão no Sub-20 de outros clubes.
+
+## 3. Verification Plan
+1. Rodar os scripts SQL (que já vão semear as bases de todos os times).
+2. Entrar na nova tela "Base" e confirmar a presença de 26 jogadores com atributos muito baixos, mas de idades entre 15 e 19 anos.
+3. Avançar o tempo no Dashboard por alguns meses e voltar na tela "Base" para ver as estatísticas (OVR) deles crescendo dinamicamente.
+4. Ir no Mercado, buscar os jovens de rivais e fazer uma oferta de transferência para eles.

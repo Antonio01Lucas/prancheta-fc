@@ -20,7 +20,8 @@ BEGIN
 
     -- Pagar Salários Diários para TODOS os clubes
     UPDATE public.clubes
-    SET saldo_caixa = saldo_caixa - ((folha_salarial_atual / 7.0) * dias) - (((nivel_ct + nivel_dm) * 500) * dias);
+    SET saldo_caixa = saldo_caixa - ((folha_salarial_atual / 7.0) * dias) - (((nivel_ct + nivel_dm) * 500) * dias)
+    WHERE id > 0;
 
     -- Se o saldo_caixa ficar negativo, marca como em_recuperacao_judicial
     UPDATE public.clubes

@@ -1,0 +1,27 @@
+# Resumo da Implementação: Comissão Técnica (Staff)
+
+O departamento de futebol acaba de ganhar uma sala de reuniões própria. Agora, você não é o único funcionário do clube!
+
+## O Que Mudou?
+
+### 👔 Os 3 Pilares do Staff
+Você agora pode contratar 3 membros vitais para o funcionamento do clube, através de um mercado de profissionais desempregados. Eles variam de **Nível 1 a 20**.
+
+1. **Auxiliar Técnico**: Senta ao seu lado no banco de reservas. O nível dele dá um "Buff" direto na Força de Ataque e Defesa de todos os jogadores na Match Engine. Um nível 20 dá +10% de força bônus.
+2. **Médico Chefe**: É ele que acelera a recuperação física do time pós-jogo. Níveis altos recuperam a "Stamina" do seu elenco muito mais rápido, permitindo que você jogue com intensidades altas sem destruir os jogadores.
+3. **Olheiro Chefe**: Por enquanto a função é passiva, mas no futuro ele será encarregado de revelar atributos ocultos de jogadores no mercado de transferências e trazer fornadas (Youth Intake) melhores.
+
+### 💰 Finanças e Regras
+- Você só pode ter **1 membro de cada cargo**. Se quiser um Auxiliar Nível 20, terá que pagar a multa rescisória e assinar com o novo, e o seu antigo será demitido imediatamente.
+- Os salários do Staff agora são cobrados **diariamente** no Caixa Geral do clube, junto com os jogadores. Ter os 3 melhores do mundo pode ser a receita para a falência se você não ganhar títulos!
+
+### 🖥️ Nova Tela (`/staff`)
+- Adicionada a página no menu lateral ("Comissão Técnica" com o ícone de maleta).
+- A tela exibe o orçamento do clube em tempo real, mostra seus funcionários atuais, e permite assinar contratos diretamente da tabela de desempregados, demitindo os antigos no processo.
+
+## Como Testar
+Para ver tudo funcionando, vá até o seu Supabase e rode os **dois** scripts novos na ordem:
+1. 👉 `sql/21_create_staff.sql` 👈 (Cria a tabela e gera o mercado de 30 treinadores genéricos)
+2. 👉 `sql/22_update_time_engine_for_staff.sql` 👈 (Atualiza a matemática de tempo para cobrar os salários deles)
+
+Feito isso, recarregue a página, clique no ícone de "Comissão Técnica" na barra lateral e faça suas primeiras contratações!
