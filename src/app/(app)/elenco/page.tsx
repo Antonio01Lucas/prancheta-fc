@@ -5,11 +5,13 @@ import { useJogadoresByClube } from "@/hooks/useJogadores";
 import { RosterTable } from "@/components/RosterTable";
 import { Button } from "@/components/ui/button";
 import { Jogador } from "@/types/game";
+import { useClube } from "@/hooks/useClube";
 
 type FilterType = "Todos" | "Goleiros" | "Defensores" | "Meias" | "Atacantes";
 
 export default function ElencoPage() {
-  const { data: jogadores, isLoading, isError } = useJogadoresByClube(1);
+  const { data: clube } = useClube();
+  const { data: jogadores, isLoading, isError } = useJogadoresByClube(clube?.id || 0);
   const [activeFilter, setActiveFilter] = useState<FilterType>("Todos");
 
   const getFilteredJogadores = () => {

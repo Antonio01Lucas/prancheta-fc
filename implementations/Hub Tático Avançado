@@ -1,0 +1,35 @@
+# Hub Tático Avançado
+
+A partir de agora, o jogador não será apenas um olheiro ou diretor financeiro, mas um verdadeiro treinador na beira do campo, gritando instruções que afetam a probabilidade de vitória e o cansaço do elenco!
+
+## Proposta de Implementação
+
+### 1. Estrutura do Banco de Dados
+Iremos criar o script `sql/20_create_tactics.sql` para adicionar novas colunas à tabela `clubes`:
+- `mentalidade`: 'ofensiva', 'equilibrada', 'defensiva'
+- `estilo_jogo`: 'posse', 'contra_ataque', 'padrao'
+- `intensidade`: 'alta', 'normal', 'baixa'
+
+### 2. Match Engine (`matchEngine.ts`)
+O coração do jogo sofrerará um "rework" para que a matemática de cada lance dependa diretamente do estilo de jogo escolhido:
+- **Mentalidade**: Se jogar na retranca ('defensiva'), a `forcaDefesa` recebe um buff de +15%, mas a `forcaAtaque` perde -15% (e vice-versa para 'ofensiva').
+- **Estilo de Jogo**:
+  - `posse`: Multiplica o valor do atributo `criacao` dos meias em 1.5x no cálculo da Força de Ataque.
+  - `contra_ataque`: Multiplica o valor de `stamina` e `finalizacao` dos atacantes.
+  - `padrao`: Usa as médias normais.
+- **Intensidade de Marcação**:
+  - `alta` (Gegenpressing): Buff fixo no ataque e defesa (+10%), **porém**, o cansaço físico da partida drena 50% mais estamina.
+  - `baixa`: Time joga se poupando. Perde 10% de força, mas a barra física dos jogadores quase não cai.
+
+### 3. Interface da Prancheta Tática (`tatica/page.tsx`)
+A página atual permite apenas arrastar jogadores no campo. Adicionarei um novo painel lateral (abaixo do Banco de Reservas) com as **Instruções de Equipe**:
+- 3 Menus Dropdown elegantes (Mentalidade, Estilo, Intensidade).
+- Explicações claras de como cada escolha afeta o time.
+- Ao clicar em "Salvar", as posições dos jogadores E as instruções de equipe serão enviadas juntas para o servidor.
+
+## Revisão Necessária
+> [!IMPORTANT]
+> As instruções de equipe trarão um risco/recompensa real. Jogar com Intensidade Alta o tempo todo vai esgotar o time antes do meio da temporada (os jogadores não recuperarão a stamina a tempo no meio da semana). Você concorda com esse balanço punitivo para evitar que o jogador abuse de táticas "Overpowered"?
+
+> [!NOTE]
+> Você aprova essa arquitetura para prosseguirmos com a codificação do Hub Tático?

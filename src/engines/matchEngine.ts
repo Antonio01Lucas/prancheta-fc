@@ -35,16 +35,64 @@ export const matchEngine = {
     dataPartida: string,
     titulares: Jogador[],
     adversarioNome: string,
-    adversarioOVR: number
+    adversarioOVR: number,
+    auxiliarLevel: number = 0
   ): MatchSimulationResult {
     const eventos: MatchEvent[] = [];
     let golsPro = 0;
     let golsContra = 0;
 
-    // 1. Calcula a força do nosso time
-    // Para simplificar, pegamos a média de atributos chave
-    const forcaAtaque = titulares.reduce((acc, p) => acc + p.finalizacao + p.criacao, 0) / (titulares.length || 1);
-    const forcaDefesa = titulares.reduce((acc, p) => acc + p.desarme + (p.paredon || 0), 0) / (titulares.length || 1);
+    // 1. Calcula a força do nosso time com base no Estilo de Jogo
+    let forcaAtaque = 0;
+    let forcaDefesa = 0;
+
+    const atkAvg = titulares.reduce((acc, p) => acc + p.finalizacao, 0) / (titulares.length || 1);
+    const defAvg = titulares.reduce((acc, p) => acc + p.desarme, 0) / (titulares.length || 1);
+    const criacaoAvg = titulares.reduce((acc, p) => acc + p.criacao, 0) / (titulares.length || 1);
+    const staminaAvg = titulares.reduce((acc, p) => acc + p.stamina, 0) / (titulares.length || 1);
+
+    if (clube.estilo_jogo === 'posse') {
+      // Posse valoriza muito a criação (meias)
+      forcaAtaque = (atkAvg + (criacaoAvg * 1.5)) / 2.5;
+      forcaDefesa = defAvg; // Defesa normal
+    } else if (clube.estilo_jogo === 'contra_ataque') {
+      // Contra ataque valoriza stamina e velocidade (finalização)
+      forcaAtaque = (atkAvg * 1.3 + staminaAvg) / 2.3;
+      forcaDefesa = defAvg * 1.1; // Defesa mais postada
+    } else {
+      // Padrão
+      forcaAtaque = (atkAvg + criacaoAvg) / 2;
+      forcaDefesa = titulares.reduce((acc, p) => acc + p.desarme + (p.paredon || 0), 0) / (titulares.length || 1);
+    }
+
+    // 1.1 Modificadores de Mentalidade
+    if (clube.mentalidade === 'ofensiva') {
+      forcaAtaque *= 1.15;
+      forcaDefesa *= 0.85;
+    } else if (clube.mentalidade === 'defensiva') {
+      forcaAtaque *= 0.85;
+      forcaDefesa *= 1.15;
+    }
+
+    // 1.2 Modificadores de Intensidade
+    let modificadorDrenagem = 1;
+    if (clube.intensidade === 'alta') {
+      forcaAtaque *= 1.10;
+      forcaDefesa *= 1.10;
+      modificadorDrenagem = 1.5; // Drena 50% mais
+    } else if (clube.intensidade === 'baixa') {
+      forcaAtaque *= 0.90;
+      forcaDefesa *= 0.90;
+      modificadorDrenagem = 0.7; // Drena 30% menos
+    }
+
+    // 1.3 Modificador do Auxiliar Técnico (Staff)
+    // Nível 20 = 10% a mais de força
+    if (auxiliarLevel > 0) {
+      const staffBuff = 1 + (auxiliarLevel * 0.005);
+      forcaAtaque *= staffBuff;
+      forcaDefesa *= staffBuff;
+    }
 
     eventos.push({
       minuto: 0,
@@ -99,8 +147,9 @@ export const matchEngine = {
     // Uma partida drena de 10% a 25% dependendo da stamina do jogador.
     const jogadoresPosPartida = titulares.map(p => {
       // Stamina 99 = drena ~10%. Stamina 50 = drena ~25%.
-      const drenagem = 35 - (p.stamina * 0.25);
-      const novaFF = Math.max(0, p.forma_fisica - drenagem);
+      const drenagemBase = 35 - (p.stamina * 0.25);
+      const drenagemTotal = drenagemBase * modificadorDrenagem;
+      const novaFF = Math.max(0, p.forma_fisica - drenagemTotal);
       return {
         id: p.id,
         novaFormaFisica: Number(novaFF.toFixed(2))

@@ -7,7 +7,8 @@ export const campeonatoService = {
       .from('classificacao')
       .select(`
         *,
-        clube:clubes ( id, nome, cor_primaria, cor_secundaria )
+        clube:clubes ( id, nome, cor_primaria, cor_secundaria ),
+        campeonato:campeonatos ( temporada )
       `)
       .order('pontos', { ascending: false })
       .order('vitorias', { ascending: false })

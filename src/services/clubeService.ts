@@ -10,7 +10,7 @@ export const clubeService = {
     const { data, error } = await supabase
       .from("clubes")
       .select("*")
-      .limit(1)
+      .eq('nome', 'Prancheta F.C.')
       .single();
 
     if (error) {

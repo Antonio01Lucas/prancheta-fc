@@ -1,0 +1,30 @@
+# Módulo: Virada de Temporada (Season Reset)
+
+O momento mais esperado (ou temido) do ano chegou. O que acontece quando o Campeonato acaba?
+
+## 1. Regras do Final da Temporada
+Quando a 38ª rodada do Campeonato terminar, o jogo entrará no estado de **Fim de Temporada**.
+- O botão de "Jogar Próxima Partida" se transformará em **Avançar Temporada**.
+- Uma tela especial de resumo será exibida mostrando:
+  - O **Campeão** (1º colocado).
+  - Os **Rebaixados** (Últimos 4 colocados).
+  - O **Artilheiro** e o **Craque do Campeonato** (com base nas estatísticas das partidas, ou gerado de forma simples para essa versão inicial).
+
+## 2. A Mecânica da "Virada" (`seasonService.ts`)
+A complexidade de gerar um calendário de 380 jogos é grande demais para rodar apenas no banco (SQL). Portanto, criaremos um **Service no TypeScript** dedicado a realizar a virada:
+1. **Rebaixamento/Acesso**: Como não temos uma "Série B" simulada com 20 times por trás, a mecânica será simples: Os 4 piores times da Série A serão deletados (ou terão seus nomes alterados) e substituídos por 4 novos NPCs gerados proceduralmente (com reputações menores para simular times que subiram).
+2. **Nova Edição do Campeonato**: A tabela `campeonatos` atualizará a sua `temporada` (+1) e voltará a `rodada_atual` para 1.
+3. **Zerar a Tabela**: A tabela de `classificacao` de todos os 20 times será zerada (0 pontos, 0 gols).
+4. **Novo Calendário**: O mesmo algoritmo de `Round-Robin` usado no *Seed* inicial do jogo será reaproveitado para gerar e agendar os 380 novos confrontos com datas começando na primeira semana do ano seguinte.
+5. **Avanço no Tempo (Férias)**: O motor de tempo fará um "Fast Forward" automático para a pré-temporada (Início de Janeiro), para que os jogadores se recuperem fisicamente e o **Youth Intake (Fornada da Base)** aconteça automaticamente em 1º de Janeiro.
+
+## 3. Experiência do Usuário (UI)
+- A tela de `campeonato/page.tsx` exibirá um "Aviso de Fim de Temporada" e um botão dourado de **Concluir Ano**.
+- A tabela mostrará os times que caíram em vermelho (Z-4).
+
+## Revisão Necessária
+> [!IMPORTANT]
+> A mecânica de deletar os 4 últimos NPCs e gerar 4 novos é a forma mais performática de simular um "acesso/descenso" sem precisar manter centenas de times desnecessários processando no banco de dados. Você concorda com essa abordagem para a versão atual?
+
+> [!NOTE]
+> Você aprova essa arquitetura de virada de temporada para começarmos a codificação?

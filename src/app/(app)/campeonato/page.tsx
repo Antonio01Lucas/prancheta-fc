@@ -13,7 +13,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Trophy, Calendar as CalendarIcon, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Trophy, Calendar as CalendarIcon, Clock, ArrowRightCircle } from "lucide-react";
+import { seasonService } from "@/services/seasonService";
+import { toast } from "sonner";
 
 export default function CampeonatoPage() {
   const { data: clube, isLoading: isLoadingClube } = useClube();
@@ -24,6 +27,8 @@ export default function CampeonatoPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [calendario, setCalendario] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFimTemporada, setIsFimTemporada] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -35,11 +40,11 @@ export default function CampeonatoPage() {
 
         // Se houver uma tabela, pega o ID do campeonato dela pra buscar o calendário
         if (tableData && tableData.length > 0) {
-          // Buscamos a rodada do primeiro jogo não jogado do Prancheta FC,
-          // mas por simplicidade vamos mostrar sempre os próximos 10 jogos do campeonato
-          await campeonatoService.getCalendarioRodada(tableData[0].campeonato_id);
-          // Wait, getCalendarioRodada no service filtra pela rodada. 
-          // Precisamos ajustar o fetch para pegar a rodada correta. Vamos fixar rodada 1 ou adaptar.
+          const campId = tableData[0].campeonato_id;
+          
+          // Verificar se temporada acabou
+          const fim = await seasonService.verificarFimTemporada(campId);
+          setIsFimTemporada(fim);
         }
       } catch (e) {
         console.error(e);
@@ -77,6 +82,26 @@ export default function CampeonatoPage() {
     fetchRodada();
   }, [clube]);
 
+  const handleResetSeason = async () => {
+    if (!classificacao || classificacao.length === 0 || !clube) return;
+
+    if (!window.confirm("Isso irá apagar todo o calendário e resultados atuais para gerar a próxima temporada. Deseja continuar?")) return;
+
+    const toastId = toast.loading("Realizando Virada de Temporada...");
+    setIsResetting(true);
+    try {
+      const campId = classificacao[0].campeonato_id;
+      await seasonService.viradaTemporada(campId, clube.id);
+      toast.success("Temporada concluída com sucesso! Bem-vindo ao novo ano.", { id: toastId });
+      // Recarregar a página para buscar os novos dados
+      window.location.reload();
+    } catch (e) {
+      console.error(e);
+      toast.error("Erro ao resetar temporada.", { id: toastId });
+      setIsResetting(false);
+    }
+  };
+
 
   if (isLoading || isLoadingClube || isLoadingGame) {
     return (
@@ -98,9 +123,20 @@ export default function CampeonatoPage() {
               Brasileirão Série A
             </h1>
             <p className="text-neutral-300 font-medium drop-shadow-sm mt-1">
-              Temporada 2024
+              {classificacao.length > 0 ? `Temporada ${classificacao[0].campeonato.temporada}` : "Carregando Temporada..."}
             </p>
           </div>
+          
+          {isFimTemporada && (
+            <Button 
+              onClick={handleResetSeason}
+              disabled={isResetting}
+              className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold shadow-[0_0_20px_rgba(234,179,8,0.4)] transition-all animate-pulse"
+            >
+              <ArrowRightCircle className="w-5 h-5 mr-2" />
+              {isResetting ? "Avançando Tempo..." : "Avançar para Próxima Temporada"}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -131,12 +167,13 @@ export default function CampeonatoPage() {
               <TableBody>
                 {classificacao.map((item, index) => {
                   const isPlayer = item.clube_id === clube?.id;
+                  const isZ4 = index >= 16;
                   return (
                     <TableRow 
                       key={item.id} 
-                      className={`border-neutral-800 ${isPlayer ? 'bg-emerald-900/20 hover:bg-emerald-900/30' : 'hover:bg-neutral-800/50'}`}
+                      className={`border-neutral-800 ${isPlayer ? 'bg-emerald-900/30 font-bold' : isZ4 ? 'bg-red-950/20 hover:bg-red-900/30' : 'hover:bg-neutral-800/50'}`}
                     >
-                      <TableCell className="text-center font-bold">{index + 1}º</TableCell>
+                      <TableCell className={`text-center font-bold ${index === 0 ? 'text-yellow-400' : isZ4 ? 'text-red-400' : 'text-neutral-400'}`}>{index + 1}º</TableCell>
                       <TableCell className="font-semibold flex items-center gap-2">
                         <div 
                           className="w-4 h-4 rounded-full border border-neutral-700" 

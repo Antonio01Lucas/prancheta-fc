@@ -20,6 +20,7 @@ export default function MercadoPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [abaAtiva, setAbaAtiva] = useState<"mercado" | "negociacoes">("mercado");
   const [busca, setBusca] = useState("");
+  const [apenasBase, setApenasBase] = useState(false);
   const [gameState, setGameState] = useState<GameState | null>(null);
 
   // Modal State
@@ -103,7 +104,11 @@ export default function MercadoPage() {
     );
   }
 
-  const jogadoresFiltrados = jogadores.filter(j => j.nome.toLowerCase().includes(busca.toLowerCase()) || j.posicao.toLowerCase().includes(busca.toLowerCase()));
+  const jogadoresFiltrados = jogadores.filter(j => {
+    const matchBusca = j.nome.toLowerCase().includes(busca.toLowerCase()) || j.posicao.toLowerCase().includes(busca.toLowerCase());
+    const matchBase = apenasBase ? j.is_base : !j.is_base;
+    return matchBusca && matchBase;
+  });
 
   return (
     <div className="p-6 space-y-6 overflow-y-auto h-full pb-20 custom-scrollbar relative">
@@ -152,15 +157,24 @@ export default function MercadoPage() {
           <CardHeader>
             <CardTitle>Jogadores Disponíveis</CardTitle>
             <CardDescription>Estes jogadores pertencem a outros clubes ou estão sem contrato.</CardDescription>
-            <div className="mt-4 relative max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500" />
-              <Input 
-                placeholder="Buscar por nome ou posição (ex: PL)..." 
-                className="pl-9 bg-neutral-950 border-neutral-800"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-              />
-            </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500" />
+                  <Input 
+                    placeholder="Buscar por nome ou posição (ex: PL)..." 
+                    className="pl-9 bg-neutral-950 border-neutral-800"
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                  />
+                </div>
+                <Button
+                  variant={apenasBase ? "default" : "outline"}
+                  onClick={() => setApenasBase(!apenasBase)}
+                  className={apenasBase ? "bg-emerald-600 hover:bg-emerald-500" : "border-neutral-700 text-neutral-400"}
+                >
+                  Sub-20 (Base)
+                </Button>
+              </div>
           </CardHeader>
           <CardContent>
             <div className="rounded-md border border-neutral-800 overflow-hidden">

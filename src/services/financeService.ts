@@ -83,5 +83,33 @@ export const financeService = {
     }
 
     return { nextLevel, newBalance };
+  },
+
+  /**
+   * Tenta fazer upgrade no Centro de Formação da Base
+   */
+  async upgradeBase(clube: Clube) {
+    if (clube.nivel_base >= 5) throw new Error("A Base já está no nível máximo.");
+
+    const nextLevel = clube.nivel_base + 1;
+    const cost = UPGRADE_COSTS[nextLevel];
+
+    if (clube.saldo_caixa < cost) {
+      throw new Error("Saldo insuficiente para melhorar a infraestrutura da Base.");
+    }
+
+    const newBalance = clube.saldo_caixa - cost;
+
+    const { error } = await supabase
+      .from("clubes")
+      .update({ nivel_base: nextLevel, saldo_caixa: newBalance })
+      .eq("id", clube.id);
+
+    if (error) {
+      console.error("Error upgrading Base:", error);
+      throw error;
+    }
+
+    return { nextLevel, newBalance };
   }
 };

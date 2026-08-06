@@ -1,0 +1,32 @@
+# Resumo da Implementação: Virada de Temporada
+
+O sistema que garante que o seu save possa durar para sempre está no ar!
+
+## O Que Mudou?
+
+### 🏆 Fim da Temporada
+- O jogo agora sabe verificar automaticamente quando a 38ª rodada do Campeonato termina. 
+- Quando isso acontece, o botão "Jogar Próxima Partida" some, e na tela de **Campeonato**, um grande botão dourado de **Avançar para Próxima Temporada** aparecerá.
+
+### 📉 A Dinâmica do Z-4 (Rebaixamento)
+- Os 4 últimos colocados agora ficam marcados em **vermelho** na tabela (o famoso Z-4).
+- Quando você clica no botão de Avançar Temporada, uma rotina roda nos bastidores para "Deletar/Renomear" esses 4 times, substituindo-os por 4 novos times da Série B que "subiram" (recebendo novos nomes e reputações mais baixas). Isso mantém a liga sempre fresca com times novos.
+
+### 📅 O Super Reset
+A rotina completa da Virada faz:
+1. **Dança das Cadeiras**: Executa o rebaixamento/acesso dos NPCs.
+2. **Atualização do Ano**: A tabela `campeonatos` sobe 1 ano na contagem.
+3. **Zerar Estatísticas**: Pontos, Vitórias, Gols e Saldo de todo mundo volta para 0 na Classificação.
+4. **Regeração do Calendário**: A IA reconstrói e sorteia o calendário inteiro de 380 jogos no sistema *Round-Robin* distribuídos pelos finais de semana a partir de Abril.
+5. **Máquina do Tempo**: A data atual do jogo avança instantaneamente para **1º de Janeiro** do ano seguinte.
+6. **Integração**: Ao avançar para Janeiro, isso "triga" automaticamente a rotina de Férias (todo mundo recupera a energia 100%) e o **Youth Intake** (a Fornada da Categoria de Base acontece nos bastidores!).
+
+## Como Testar
+Para ver tudo funcionando, vá até o seu Supabase e rode o novo script para a função de férias:
+👉 `sql/23_create_season_reset.sql` 👈
+
+Para simular o fim do campeonato rapidamente (sem jogar 38 vezes), você pode ir no Supabase, na tabela `calendario`, e usar o SQL Editor para marcar todos os jogos como jogados:
+```sql
+UPDATE public.calendario SET jogada = true;
+```
+Ao voltar na tela de Campeonato, você verá o botão de Avançar Temporada pronto para ser clicado!

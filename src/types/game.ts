@@ -25,11 +25,17 @@ export interface Clube {
   // HUB 3.1 - Infraestrutura que afeta o rendimento biológico
   nivel_ct: number; // Escala de 1 a 5
   nivel_dm: number; // Escala de 1 a 5
+  nivel_base: number; // Escala de 1 a 5 (Hub 7.0 - Base)
 
   // HUB 4.0 - Identidade e Algoritmo de IA
   cor_primaria: string; // Código Hexadecimal (Ex: #FF0055)
   cor_secundaria: string; // Código Hexadecimal
   reputacao: number; // Escala de 1 a 100 (Peso de decisão da IA)
+
+  // HUB 8.0 - Instruções de Equipe (Tática Avançada)
+  mentalidade: "ofensiva" | "equilibrada" | "defensiva";
+  estilo_jogo: "posse" | "contra_ataque" | "padrao";
+  intensidade: "alta" | "normal" | "baixa";
 
   created_at?: string;
 }
@@ -95,6 +101,7 @@ export interface Jogador {
 
   // ♟️ Tática
   is_titular: boolean; // Define se o jogador está entre os 11 titulares
+  is_base: boolean; // Define se o jogador é da categoria de base (Sub-20)
   posicao_x?: number | null; // Coordenada X na tática livre
   posicao_y?: number | null; // Coordenada Y na tática livre
 
@@ -153,4 +160,17 @@ export interface Negociacao {
   // Relacionamentos preenchidos nas queries
   jogador?: Jogador;
   clube_vendedor?: Clube;
+}
+
+/**
+ * 👔 Membro da Comissão Técnica
+ */
+export interface StaffMember {
+  id: number;
+  clube_id: number | null;
+  nome: string;
+  cargo: 'auxiliar' | 'medico' | 'olheiro';
+  nivel: number;
+  salario_semanal: number;
+  created_at?: string;
 }

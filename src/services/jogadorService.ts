@@ -9,13 +9,7 @@ export const jogadorService = {
   async getJogadoresByClube(clubeId: number): Promise<Jogador[]> {
     // Como o script de seed apaga e recria o clube, o ID pode não ser 1.
     // Vamos buscar dinamicamente o primeiro clube cadastrado no banco.
-    const { data: clubeData } = await supabase
-      .from("clubes")
-      .select("id")
-      .limit(1)
-      .single();
-
-    const idParaBuscar = clubeData ? clubeData.id : clubeId;
+    const idParaBuscar = clubeId;
 
     const { data, error } = await supabase
       .from("jogadores")
